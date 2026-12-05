@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { Business, UserProfile } from '@/types/domain';
+import type { Business, MemberRole, UserProfile } from '@/types/domain';
 import { flushOfflineQueue, getOfflineQueue } from '@/lib/pwa/offline-queue';
 import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
 
@@ -16,6 +16,7 @@ interface AppContextValue {
   user: UserProfile | null;
   businesses: Business[];
   activeBusiness: Business | null;
+  activeRole: MemberRole | null;
   setActiveBusinessId: (id: string) => void;
   refreshSession: () => Promise<void>;
   isLoadingSession: boolean;
@@ -50,6 +51,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [user, setUser] = React.useState<UserProfile | null>(null);
   const [businesses, setBusinesses] = React.useState<Business[]>([]);
+  const [businessRoles, setBusinessRoles] = React.useState<Record<string, MemberRole>>({});
   const [activeBusinessId, setActiveBusinessIdState] = React.useState<string>('');
   const [isLoadingSession, setIsLoadingSession] = React.useState(true);
   const [isOffline, setIsOffline] = React.useState(false);
@@ -77,9 +79,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const data = (await res.json()) as {
           user: UserProfile | null;
           businesses: Business[];
+          businessRoles?: Record<string, MemberRole>;
         };
         setUser(data.user);
         setBusinesses(data.businesses ?? []);
+        setBusinessRoles(data.businessRoles ?? {});
         const savedId =
           typeof window !== 'undefined' ? window.localStorage.getItem('ugai_active_biz') : null;
         const firstId = data.businesses?.[0]?.id ?? '';
@@ -157,6 +161,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [businesses, activeBusinessId]
   );
 
+  const activeRole = activeBusiness ? (businessRoles[activeBusiness.id] ?? null) : null;
+
   return (
     <QueryClientProvider client={queryClient}>
       <AppContext.Provider
@@ -164,6 +170,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           user,
           businesses,
           activeBusiness,
+          activeRole,
           setActiveBusinessId,
           refreshSession,
           isLoadingSession,

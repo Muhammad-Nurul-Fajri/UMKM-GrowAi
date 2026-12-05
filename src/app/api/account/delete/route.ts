@@ -7,7 +7,13 @@ export async function DELETE() {
   const auth = await requireAuthenticatedUser();
   if (auth.error || !auth.user || !auth.state) return auth.error!;
 
-  if (auth.user.email === 'arya@kopisenja.id') {
+  const protectedDemoEmails = new Set([
+    'arya@kopisenja.id',
+    'budi.admin@kopisenja.id',
+    'rina.kasir@kopisenja.id',
+    'sari.free@warungsari.id',
+  ]);
+  if (protectedDemoEmails.has(auth.user.email)) {
     return NextResponse.json(
       { error: 'Akun demo publik tidak dapat dihapus agar tetap bisa dicoba evaluator.' },
       { status: 400 }
