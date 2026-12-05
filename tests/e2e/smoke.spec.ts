@@ -26,7 +26,7 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     await page.waitForURL('**/ringkasan');
 
     // 3. Verify populated dashboard & no horizontal overflow at 390px
-    await expect(page.locator('text=Warung Kopi Sari')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Warung Kopi Sari' })).toBeVisible();
     await expect(page.locator('text=Kesehatan Bisnis Minggu Ini')).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth
@@ -57,8 +57,20 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     }, bizId);
     expect(simBlocked).toBe(403);
 
-    // 5. Import valid CSV via Input page
+    // 5a. Attempt malicious CSV formula-injection upload -> must fail safely with clear message
     await page.goto('/input?tab=csv');
+    const maliciousCsv = Buffer.from(
+      'tanggal,produk,qty,harga,metode_bayar,channel\n2026-12-05 08:30,=CMD("calc"),1,15000,qris,dine_in\n'
+    );
+    await page.setInputFiles('input[type="file"]', {
+      name: 'berbahaya.csv',
+      mimeType: 'text/csv',
+      buffer: maliciousCsv,
+    });
+    await page.click('button:has-text("Impor 1 Baris Sekarang")');
+    await expect(page.locator('text=formula berbahaya')).toBeVisible();
+
+    // 5b. Import valid CSV via Input page
     const csvBuffer = Buffer.from(
       'tanggal,produk,qty,harga,metode_bayar,channel\n2026-12-05 08:30,Kopi Tubruk Spesial,3,15000,qris,dine_in\n'
     );
@@ -86,7 +98,7 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     await page.goto('/');
     await page.click('button:has-text("Coba Demo: Kopi Kenangan Senja")');
     await page.waitForURL('**/ringkasan');
-    await expect(page.locator('text=Kopi Kenangan Senja')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kopi Kenangan Senja' })).toBeVisible();
 
     for (const width of [360, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
