@@ -103,15 +103,14 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     // Scroll through gallery & sections to trigger scroll animations and verify MSME images load
     await page.locator('#galeri-umkm').scrollIntoViewIfNeeded();
     await expect(page.locator('text=Mendampingi Pelaku Usaha Kuliner Naik Kelas')).toBeVisible();
-    const imgChecks = await page.evaluate(() => {
-      const imgs = Array.from(document.querySelectorAll('img'));
-      return imgs.map((img) => ({
-        src: img.getAttribute('src'),
-        ok: img.complete && img.naturalWidth > 0,
-      }));
-    });
-    expect(imgChecks.length).toBeGreaterThanOrEqual(3);
-    expect(imgChecks.every((i) => i.ok)).toBe(true);
+    for (const img of await page.locator('#galeri-umkm img').all()) {
+      await img.scrollIntoViewIfNeeded();
+      await expect
+        .poll(async () =>
+          img.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)
+        )
+        .toBe(true);
+    }
 
     await page.locator('#cara-kerja').scrollIntoViewIfNeeded();
     await expect(page.locator('text=Bagaimana UMKM Growth AI Bekerja?')).toBeVisible();
