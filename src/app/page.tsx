@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
-  Coffee,
   Cpu,
   Database,
   FileSpreadsheet,
