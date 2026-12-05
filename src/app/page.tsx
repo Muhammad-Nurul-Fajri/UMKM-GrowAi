@@ -12,6 +12,7 @@ import {
   Calculator,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Coffee,
   Cpu,
@@ -24,6 +25,7 @@ import {
   MessageCircle,
   Moon,
   Plug,
+  Quote,
   Server,
   ShieldCheck,
   Sliders,
@@ -111,6 +113,11 @@ const HERO_SLIDES: CarouselSlide[] = [
     src: '/images/msme/umkm-market.jpg',
     alt: 'Suasana sentra kuliner UMKM yang ramai pengunjung',
     label: 'Sentra Kuliner — Deteksi Jam Ramai & Jam Sepi',
+  },
+  {
+    src: '/images/msme/umkm-awards.jpg',
+    alt: 'Pelaku UMKM berprestasi menerima penghargaan UMKM Awards 2026',
+    label: 'UMKM Awards — Bertumbuh Berkelanjutan Berbasis Data',
   },
 ];
 
@@ -215,6 +222,53 @@ const CORE_MODULES = [
   },
 ];
 
+const USE_CASE_STORIES = [
+  {
+    type: 'Kedai Kopi (Contoh Demo)',
+    owner: 'Mas Arya • Kopi Kenangan Senja',
+    quote:
+      'Menu Kopi Susu & Croissant sering dibeli bersamaan. Setelah dibuat paket hemat, rata-rata nilai struk langsung naik.',
+    result: '+Rp 1,8jt/bln estimasi bundling',
+  },
+  {
+    type: 'Warung Makan & Katering',
+    owner: 'Ilustrasi Pengguna Warung',
+    quote:
+      'Mode Tutup Hari sangat membantu karena tidak perlu ketik satu per satu saat jam makan siang sedang penuh.',
+    result: 'Catat omzet < 1 menit/hari',
+  },
+  {
+    type: 'Bakery & Camilan Lokal',
+    owner: 'Ilustrasi Pengguna Bakery',
+    quote:
+      'Alarm kenaikan harga bahan baku langsung memberi tahu ketika margin kue turun di bawah 30%.',
+    result: 'Margin tetap terjaga aman',
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: 'Apakah aplikasi ini menggantikan mesin kasir (POS) saya?',
+    a: 'Tidak. Kasir (POS) menjawab "berapa yang laku hari ini?", sedangkan UMKM Growth AI adalah lapisan penasihat di atas data tersebut untuk menjawab "apa langkah bisnis terbaik minggu ini?".',
+  },
+  {
+    q: 'Bagaimana jika internet di warung sedang lambat atau mati?',
+    a: 'Aplikasi mendukung mode PWA offline. Transaksi kasir yang Anda catat saat offline disimpan di perangkat dan otomatis disinkronkan saat koneksi kembali.',
+  },
+  {
+    q: 'Apakah data penjualan saya bisa dilihat pemilik usaha lain?',
+    a: 'Tidak bisa. Setiap usaha diisolasi di server dan database menggunakan Row Level Security (RLS), sehingga Pemilik A tidak pernah dapat membaca atau mengubah data Pemilik B.',
+  },
+  {
+    q: 'Apakah AI bisa mengarang angka yang tidak ada di data saya?',
+    a: 'Tidak. Seluruh perhitungan margin, omzet, ROAS, dan jam ramai dihitung deterministik dari data transaksi Anda. Jika data di bawah 10 transaksi, sistem menampilkan "Data belum cukup".',
+  },
+  {
+    q: 'Bisakah saya menghapus atau mengunduh seluruh data saya?',
+    a: 'Bisa. Di menu Profil, tersedia tombol ekspor data format JSON serta penghapusan akun & data permanen sesuai prinsip UU PDP Indonesia.',
+  },
+];
+
 type SpecTab = 'arsitektur' | 'rumus' | 'keamanan';
 
 export default function PublicLandingPage() {
@@ -227,6 +281,7 @@ export default function PublicLandingPage() {
   const [sysInfo, setSysInfo] = React.useState<SystemInfoPayload | null>(null);
   const [slideIdx, setSlideIdx] = React.useState(0);
   const [carouselPaused, setCarouselPaused] = React.useState(false);
+  const [openFaqIdx, setOpenFaqIdx] = React.useState<number | null>(0);
 
   React.useEffect(() => {
     if (!isLoadingSession && user && businesses.length > 0) {
@@ -280,7 +335,24 @@ export default function PublicLandingPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Sticky Public Navigation */}
+      {/* WordPress-style Top Announcement / Utility Bar */}
+      <div className="bg-[#042F24] px-3 py-1.5 text-[11px] text-emerald-100 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2">
+          <p className="truncate font-medium">
+            Penasihat Bisnis AI untuk UMKM Kuliner Indonesia • Mode Offline Siap Pakai (PWA)
+          </p>
+          <div className="hidden shrink-0 items-center gap-4 sm:flex">
+            <a href="#spesifikasi" className="hover:text-white hover:underline">
+              Spesifikasi Sistem
+            </a>
+            <a href="#faq" className="hover:text-white hover:underline">
+              Tanya Jawab (FAQ)
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* Sticky Main Header */}
       <header className="sticky top-0 z-30 border-b border-border/80 bg-card/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6 lg:px-8">
           <Link href="/" className="flex min-w-0 items-center gap-2">
@@ -298,9 +370,12 @@ export default function PublicLandingPage() {
           </Link>
 
           <nav
-            aria-label="Navigasi informasi sistem"
+            aria-label="Navigasi utama halaman publik"
             className="hidden items-center gap-5 text-sm font-semibold text-muted-foreground lg:flex"
           >
+            <a href="#tentang" className="hover:text-foreground">
+              Tentang
+            </a>
             <a href="#galeri-umkm" className="hover:text-foreground">
               Potret UMKM
             </a>
@@ -308,13 +383,13 @@ export default function PublicLandingPage() {
               Cara Kerja
             </a>
             <a href="#modul-sistem" className="hover:text-foreground">
-              Fitur Sistem
-            </a>
-            <a href="#spesifikasi" className="hover:text-foreground">
-              Teknologi &amp; Keamanan
+              Fitur
             </a>
             <a href="#paket-harga" className="hover:text-foreground">
-              Paket Harga
+              Paket
+            </a>
+            <a href="#faq" className="hover:text-foreground">
+              FAQ
             </a>
           </nav>
 
@@ -341,17 +416,17 @@ export default function PublicLandingPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-10 px-3 py-4 sm:space-y-14 sm:px-6 sm:py-8 lg:space-y-16 lg:px-8">
-        {/* Hero Banner with Full-Bleed MSME Photo Carousel Background */}
-        <section
-          aria-labelledby="hero-title"
-          onMouseEnter={() => setCarouselPaused(true)}
-          onMouseLeave={() => setCarouselPaused(false)}
-          className="relative overflow-hidden rounded-[24px] p-4 text-white shadow-hero sm:rounded-[28px] sm:p-8 lg:p-10"
-        >
-          <HeroCarouselBackground slides={HERO_SLIDES} activeIdx={slideIdx} />
+      {/* Full-Bleed WordPress-Style Hero Section with MSME Photo Carousel Background */}
+      <section
+        aria-labelledby="hero-title"
+        onMouseEnter={() => setCarouselPaused(true)}
+        onMouseLeave={() => setCarouselPaused(false)}
+        className="relative w-full overflow-hidden text-white"
+      >
+        <HeroCarouselBackground slides={HERO_SLIDES} activeIdx={slideIdx} />
 
-          <div className="relative z-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-10">
+        <div className="relative z-10 mx-auto max-w-6xl px-3 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
+          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-10">
             <div className="space-y-4 lg:col-span-7">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className="border-emerald-300/40 bg-emerald-500/20 text-emerald-200">
@@ -365,7 +440,7 @@ export default function PublicLandingPage() {
 
               <h1
                 id="hero-title"
-                className="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem]"
+                className="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[2.85rem]"
               >
                 Dari data transaksi menjadi{' '}
                 <span className="text-emerald-300">keputusan bisnis</span> yang mudah dijalankan.
@@ -373,8 +448,8 @@ export default function PublicLandingPage() {
 
               <p className="max-w-xl text-sm leading-relaxed text-emerald-50/90 sm:text-base lg:text-lg">
                 Aplikasi kasir hanya menjawab <em>&ldquo;laku berapa hari ini?&rdquo;</em>.{' '}
-                <strong className="text-white">UMKM Growth AI</strong> membantu pemilik warung,
-                kedai kopi, dan kafe tahu{' '}
+                <strong className="text-white">UMKM Growth AI</strong> membantu pemilik warung
+                makan, kedai kopi, dan kafe tahu{' '}
                 <strong className="text-white">
                   &ldquo;promo, bundling, dan harga apa yang perlu dijalankan minggu ini?&rdquo;
                 </strong>
@@ -405,11 +480,11 @@ export default function PublicLandingPage() {
                 </Link>
               </div>
 
-              {/* Quick Highlights (2-col on mobile!) */}
+              {/* 2-col on mobile */}
               <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] sm:grid-cols-3 sm:text-xs">
                 <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/25 px-2.5 py-2 backdrop-blur-sm">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
-                  <span>Siap &lt; 2 menit</span>
+                  <span>Mulai &lt; 2 menit</span>
                 </div>
                 <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/25 px-2.5 py-2 backdrop-blur-sm">
                   <WifiOff className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
@@ -424,7 +499,7 @@ export default function PublicLandingPage() {
 
             {/* Right Glassmorphic Health Score Preview Card */}
             <div className="lg:col-span-5">
-              <div className="rounded-[22px] border border-white/20 bg-black/35 p-4 backdrop-blur-md sm:p-5">
+              <div className="rounded-[22px] border border-white/20 bg-black/40 p-4 backdrop-blur-md sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 sm:text-[11px]">
@@ -442,7 +517,6 @@ export default function PublicLandingPage() {
                   </span>
                 </div>
 
-                {/* Animated Progress Indicator */}
                 <div className="mt-3 space-y-1">
                   <div className="flex justify-between text-[11px] text-emerald-100/90">
                     <span>Skor Kesehatan Bisnis</span>
@@ -476,7 +550,82 @@ export default function PublicLandingPage() {
             onNext={() => setSlideIdx((i) => (i + 1) % HERO_SLIDES.length)}
             onSelect={setSlideIdx}
           />
-        </section>
+        </div>
+      </section>
+
+      {/* WordPress-Style Key Highlights Ribbon (2-col on mobile) */}
+      <div className="border-b border-border bg-card">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 divide-x divide-y divide-border/60 lg:grid-cols-4 lg:divide-y-0">
+          {[
+            { value: '90 Hari', label: 'Data Contoh Realistis' },
+            { value: '15 Menu', label: 'Analisis Margin & HPP' },
+            { value: '< 2 Menit', label: 'Dari Daftar ke Dashboard' },
+            { value: '13 Tabel', label: 'Terisolasi RLS & UU PDP' },
+          ].map((stat) => (
+            <div key={stat.label} className="px-3 py-3 text-center sm:px-6 sm:py-4">
+              <p className="text-base font-extrabold text-[#0B6B4F] dark:text-emerald-400 sm:text-xl">
+                {stat.value}
+              </p>
+              <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
+                {stat.label}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <main className="mx-auto max-w-6xl space-y-12 px-3 py-8 sm:space-y-16 sm:px-6 sm:py-12 lg:space-y-20 lg:px-8">
+        {/* WordPress Editorial "About & Why Different" Split Section */}
+        <RevealOnScroll>
+          <section
+            id="tentang"
+            className="grid grid-cols-1 items-center gap-6 rounded-[24px] border border-border bg-card p-4 shadow-card sm:p-8 lg:grid-cols-12 lg:gap-10"
+          >
+            <div className="space-y-4 lg:col-span-6">
+              <Badge variant="default">MENGAPA UMKM GROWTH AI?</Badge>
+              <h2 className="text-xl font-extrabold leading-snug tracking-tight text-foreground sm:text-3xl">
+                Kasir mencatat uang masuk. Kami mengubahnya jadi strategi untung.
+              </h2>
+              <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                Banyak pemilik warung dan kafe sudah punya catatan kasir atau mutasi QRIS, tapi
+                tetap bingung: <em>jam berapa paling sepi? menu mana yang diam-diam rugi karena bahan
+                naik? paket hemat apa yang paling laku?</em>
+              </p>
+              <ul className="space-y-2 text-xs text-foreground sm:text-sm">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0B6B4F]" />
+                  <span>Bahasa Indonesia sederhana—istilah HPP, Margin, &amp; ROAS dijelaskan.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0B6B4F]" />
+                  <span>Setiap saran AI menyertakan alasan dan angka asli toko Anda.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0B6B4F]" />
+                  <span>Bekerja di atas data kasir yang ada tanpa perlu ganti alat kasir.</span>
+                </li>
+              </ul>
+              <div className="pt-1">
+                <Button type="button" onClick={handleDemoLogin} disabled={demoLoading}>
+                  <Sparkles className="h-4 w-4 text-emerald-400" />
+                  Lihat Langsung di Akun Demo
+                </Button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-muted">
+                <Image
+                  src="/images/msme/umkm-craft.jpg"
+                  alt="Pelaku UMKM berinteraksi langsung dengan pelanggan di gerai produk lokal"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          </section>
+        </RevealOnScroll>
 
         {/* Live System Status Strip — 2 cards per row on mobile */}
         <RevealOnScroll>
@@ -562,7 +711,7 @@ export default function PublicLandingPage() {
           </section>
         </RevealOnScroll>
 
-        {/* MSME Photo Showcase Gallery — 2 cards per row on mobile! */}
+        {/* MSME Photo Showcase Gallery — 2 cards per row on mobile */}
         <section id="galeri-umkm" className="space-y-4 sm:space-y-6">
           <RevealOnScroll>
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
@@ -889,6 +1038,50 @@ export default function PublicLandingPage() {
           )}
         </section>
 
+        {/* WordPress-Style Stories / Case Study Cards — 2 cards per row on mobile */}
+        <section className="space-y-4 sm:space-y-5">
+          <RevealOnScroll>
+            <div className="max-w-2xl">
+              <Badge variant="default">CONTOH PENERAPAN NYATA</Badge>
+              <h2 className="mt-2 text-xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                Bagaimana Pelaku Usaha Memakainya?
+              </h2>
+            </div>
+          </RevealOnScroll>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3">
+            {USE_CASE_STORIES.map((story, idx) => (
+              <RevealOnScroll
+                key={story.owner}
+                delayMs={idx * 80}
+                className={idx === 2 ? 'col-span-2 md:col-span-1' : ''}
+              >
+                <Card className="h-full">
+                  <CardContent className="flex h-full flex-col justify-between gap-3 p-3 sm:p-5">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="muted" className="text-[10px]">
+                          {story.type}
+                        </Badge>
+                        <Quote className="h-4 w-4 text-emerald-600/50" />
+                      </div>
+                      <p className="text-[11px] italic leading-relaxed text-muted-foreground sm:text-sm">
+                        &ldquo;{story.quote}&rdquo;
+                      </p>
+                    </div>
+                    <div className="border-t border-border/70 pt-2">
+                      <p className="text-xs font-extrabold text-foreground">{story.owner}</p>
+                      <p className="text-[11px] font-semibold text-[#0B6B4F] dark:text-emerald-400">
+                        {story.result}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </RevealOnScroll>
+            ))}
+          </div>
+        </section>
+
         {/* Pricing Section — 2 cards per row on mobile, 3 on tablet/desktop */}
         <section id="paket-harga" className="space-y-4 sm:space-y-5">
           <RevealOnScroll>
@@ -1008,36 +1201,185 @@ export default function PublicLandingPage() {
             </Card>
           </section>
         </RevealOnScroll>
+
+        {/* WordPress-Style FAQ Accordion */}
+        <RevealOnScroll>
+          <section id="faq" className="space-y-4">
+            <div className="max-w-2xl">
+              <Badge variant="default">PERTANYAAN UMUM</Badge>
+              <h2 className="mt-2 text-xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                Hal yang Sering Ditanyakan Pemilik Usaha
+              </h2>
+            </div>
+
+            <div className="space-y-2.5">
+              {FAQ_ITEMS.map((item, idx) => {
+                const isOpen = openFaqIdx === idx;
+                return (
+                  <Card key={item.q}>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                      className="flex w-full items-center justify-between gap-3 p-4 text-left text-sm font-bold text-foreground sm:p-5 sm:text-base"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 ${
+                          isOpen ? 'rotate-180 text-[#0B6B4F]' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="border-t border-border/60 px-4 pb-4 pt-3 text-xs leading-relaxed text-muted-foreground sm:px-5 sm:pb-5 sm:text-sm">
+                        {item.a}
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+          </section>
+        </RevealOnScroll>
+
+        {/* WordPress-Style Pre-Footer CTA Banner */}
+        <RevealOnScroll>
+          <section className="hero-emerald-gradient rounded-[24px] p-6 text-center text-white shadow-hero sm:p-10">
+            <h2 className="text-xl font-extrabold sm:text-3xl">
+              Siap Ubah Catatan Penjualan Jadi Langkah Nyata?
+            </h2>
+            <p className="mx-auto mt-2 max-w-xl text-xs text-emerald-100/90 sm:text-sm">
+              Coba langsung dengan data contoh Kopi Kenangan Senja atau daftarkan usaha Anda secara
+              gratis dalam hitungan menit.
+            </p>
+            <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button
+                type="button"
+                size="lg"
+                onClick={handleDemoLogin}
+                disabled={demoLoading}
+                className="bg-emerald-400 text-emerald-950 hover:bg-emerald-300"
+              >
+                <Sparkles className="h-4 w-4" />
+                Coba Demo Sekarang
+              </Button>
+              <Link href="/auth?mode=register">
+                <Button
+                  type="button"
+                  size="lg"
+                  variant="outline"
+                  className="w-full border-white/35 bg-white/10 text-white hover:bg-white/20 sm:w-auto"
+                >
+                  Daftar Usaha Baru
+                </Button>
+              </Link>
+            </div>
+          </section>
+        </RevealOnScroll>
       </main>
 
-      {/* Responsive Footer */}
+      {/* WordPress-Style Multi-Column Footer (2 columns per row on mobile, 4 on desktop) */}
       <footer className="border-t border-border bg-card">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2">
-            <Coffee className="h-4 w-4 text-[#0B6B4F]" />
-            <span>
-              <strong className="text-foreground">UMKM Growth AI</strong> — Dari data transaksi
-              menjadi keputusan bisnis.
-            </span>
+        <div className="mx-auto max-w-6xl px-3 py-8 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+            <div className="col-span-2 space-y-2 lg:col-span-1">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0B6B4F] text-white">
+                  <Coffee className="h-4 w-4" />
+                </span>
+                <span className="text-sm font-extrabold text-foreground">UMKM Growth AI</span>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Dari data transaksi menjadi keputusan bisnis. Dibangun untuk warung makan, kedai
+                kopi, dan kafe kecil Indonesia.
+              </p>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <p className="font-extrabold uppercase tracking-wider text-foreground">Jelajahi</p>
+              <ul className="space-y-1.5 text-muted-foreground">
+                <li>
+                  <a href="#tentang" className="hover:text-foreground">
+                    Mengapa Growth AI
+                  </a>
+                </li>
+                <li>
+                  <a href="#galeri-umkm" className="hover:text-foreground">
+                    Potret UMKM
+                  </a>
+                </li>
+                <li>
+                  <a href="#modul-sistem" className="hover:text-foreground">
+                    6 Modul Sistem
+                  </a>
+                </li>
+                <li>
+                  <a href="#paket-harga" className="hover:text-foreground">
+                    Paket Harga
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <p className="font-extrabold uppercase tracking-wider text-foreground">Sistem</p>
+              <ul className="space-y-1.5 text-muted-foreground">
+                <li>
+                  <a href="#spesifikasi" className="hover:text-foreground">
+                    Arsitektur &amp; PWA
+                  </a>
+                </li>
+                <li>
+                  <a href="#spesifikasi" className="hover:text-foreground">
+                    Rumus Analitik
+                  </a>
+                </li>
+                <li>
+                  <a href="#spesifikasi" className="hover:text-foreground">
+                    Keamanan &amp; UU PDP
+                  </a>
+                </li>
+                <li>
+                  <a href="#faq" className="hover:text-foreground">
+                    Pertanyaan Umum
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div className="col-span-2 space-y-2 text-xs lg:col-span-1">
+              <p className="font-extrabold uppercase tracking-wider text-foreground">Mulai Cepat</p>
+              <ul className="space-y-1.5 text-muted-foreground">
+                <li>
+                  <Link href="/auth?mode=login" className="font-semibold text-[#0B6B4F] hover:underline">
+                    Masuk ke Akun
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/auth?mode=register"
+                    className="font-semibold text-[#0B6B4F] hover:underline"
+                  >
+                    Daftar Usaha Baru
+                  </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={handleDemoLogin}
+                    disabled={demoLoading}
+                    className="font-semibold text-foreground hover:underline"
+                  >
+                    Buka Demo Interaktif
+                  </button>
+                </li>
+              </ul>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/auth?mode=login" className="font-semibold text-[#0B6B4F] hover:underline">
-              Masuk Sekarang
-            </Link>
-            <Link
-              href="/auth?mode=register"
-              className="font-semibold text-[#0B6B4F] hover:underline"
-            >
-              Daftar Gratis
-            </Link>
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              disabled={demoLoading}
-              className="font-semibold text-foreground hover:underline"
-            >
-              Buka Demo Interaktif
-            </button>
+
+          <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-border pt-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center">
+            <p>© 2026 UMKM Growth AI. Seluruh hak cipta dilindungi.</p>
+            <p>Bahasa Indonesia • Kepatuhan UU PDP Indonesia No. 27 Tahun 2022</p>
           </div>
         </div>
       </footer>

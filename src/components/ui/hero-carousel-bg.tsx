@@ -13,12 +13,14 @@ export interface CarouselSlide {
 export function HeroCarouselBackground({
   slides,
   activeIdx,
+  roundedClass = '',
 }: {
   slides: CarouselSlide[];
   activeIdx: number;
+  roundedClass?: string;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px] sm:rounded-[28px]">
+    <div className={`pointer-events-none absolute inset-0 overflow-hidden ${roundedClass}`}>
       {slides.map((slide, idx) => {
         const active = idx === activeIdx;
         return (

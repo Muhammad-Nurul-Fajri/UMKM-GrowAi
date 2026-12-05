@@ -131,6 +131,10 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     await page.click('button:has-text("Keamanan & UU PDP")');
     await expect(page.locator('text=Kontrol Keamanan')).toBeVisible();
 
+    await page.locator('#faq').scrollIntoViewIfNeeded();
+    await page.click('button:has-text("Bagaimana jika internet di warung sedang lambat atau mati?")');
+    await expect(page.locator('text=otomatis disinkronkan saat koneksi kembali')).toBeVisible();
+
     for (const width of [360, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const hasOverflow = await page.evaluate(
