@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Business, MemberRole, UserProfile } from '@/types/domain';
+import { getRoleCapabilities, type RoleCapabilities } from '@/lib/security/roles';
 import { flushOfflineQueue, getOfflineQueue } from '@/lib/pwa/offline-queue';
 import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
 
@@ -17,6 +18,7 @@ interface AppContextValue {
   businesses: Business[];
   activeBusiness: Business | null;
   activeRole: MemberRole | null;
+  roleCaps: RoleCapabilities;
   setActiveBusinessId: (id: string) => void;
   refreshSession: () => Promise<void>;
   isLoadingSession: boolean;
@@ -162,6 +164,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const activeRole = activeBusiness ? (businessRoles[activeBusiness.id] ?? null) : null;
+  const roleCaps = React.useMemo(
+    () => getRoleCapabilities(activeRole, user?.role),
+    [activeRole, user?.role]
+  );
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -171,6 +177,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           businesses,
           activeBusiness,
           activeRole,
+          roleCaps,
           setActiveBusinessId,
           refreshSession,
           isLoadingSession,

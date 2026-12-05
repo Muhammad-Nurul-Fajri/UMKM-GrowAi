@@ -17,7 +17,8 @@ export async function GET(req: Request) {
 
   const allRecs = refreshBusinessRecommendations(ctx.state, businessId);
   const deepUnlocked = hasPlanFeature(ctx.business.plan, 'ai_recommendations');
-  const digestUnlocked = hasPlanFeature(ctx.business.plan, 'weekly_digest');
+  const digestUnlocked =
+    ctx.role !== 'kasir' && hasPlanFeature(ctx.business.plan, 'weekly_digest');
 
   const digest = digestUnlocked
     ? ctx.state.weeklyDigests.find((d) => d.businessId === businessId) ?? null

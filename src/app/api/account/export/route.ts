@@ -6,7 +6,9 @@ export async function GET() {
   const auth = await requireAuthenticatedUser();
   if (auth.error || !auth.user || !auth.state) return auth.error!;
 
-  const businesses = listUserBusinesses(auth.state, auth.user.id);
+  const businesses = listUserBusinesses(auth.state, auth.user.id).filter(
+    (b) => b.ownerId === auth.user!.id
+  );
   const bizIds = new Set(businesses.map((b) => b.id));
 
   const exportPayload = {

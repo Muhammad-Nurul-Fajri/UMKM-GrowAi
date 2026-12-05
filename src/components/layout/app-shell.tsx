@@ -11,6 +11,7 @@ import {
   Lightbulb,
   MessageCircle,
   PlusCircle,
+  Receipt,
   Settings,
   Shield,
   Store,
@@ -21,13 +22,6 @@ import { useApp } from '@/components/providers/app-provider';
 import { BottomSheet } from '@/components/ui/feedback';
 import { Badge } from '@/components/ui/primitives';
 
-const NAV_TABS = [
-  { href: '/ringkasan', label: 'Ringkasan', icon: Home },
-  { href: '/rekomendasi', label: 'Rekomendasi', icon: Lightbulb },
-  { href: '/analisis', label: 'Analisis', icon: BarChart3 },
-  { href: '/profil', label: 'Profil/Paket', icon: User },
-];
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -35,11 +29,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     user,
     businesses,
     activeBusiness,
+    activeRole,
+    roleCaps,
     setActiveBusinessId,
     isLoadingSession,
     isOffline,
     queuedCount,
   } = useApp();
+
+  const navTabs = React.useMemo(() => {
+    if (activeRole === 'kasir') {
+      return [
+        { href: '/ringkasan', label: 'Shift Saya', icon: Home },
+        { href: '/input', label: 'Input Kasir', icon: Receipt },
+        { href: '/rekomendasi', label: 'Promo Aktif', icon: Lightbulb },
+        { href: '/profil', label: 'Akun', icon: User },
+      ];
+    }
+    return [
+      { href: '/ringkasan', label: 'Ringkasan', icon: Home },
+      { href: '/rekomendasi', label: 'Rekomendasi', icon: Lightbulb },
+      { href: '/analisis', label: 'Analisis', icon: BarChart3 },
+      {
+        href: '/profil',
+        label: roleCaps.canManageBilling ? 'Profil/Paket' : 'Profil Gerai',
+        icon: User,
+      },
+    ];
+  }, [activeRole, roleCaps.canManageBilling]);
 
   const [storeMenuOpen, setStoreMenuOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
@@ -82,7 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav aria-label="Menu utama desktop" className="flex-1 space-y-1.5">
-          {NAV_TABS.map((tab) => {
+          {navTabs.map((tab) => {
             const Icon = tab.icon;
             const active = pathname === tab.href;
             return (
@@ -105,17 +122,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Alat Cepat
             </p>
-            <Link
-              href="/input"
-              className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${
-                pathname === '/input'
-                  ? 'bg-emerald-50 text-[#0B6B4F] dark:bg-emerald-950/60 dark:text-emerald-300'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
-            >
-              <PlusCircle className="h-5 w-5" />
-              <span>Input Data & CSV</span>
-            </Link>
+            {activeRole !== 'kasir' && (
+              <Link
+                href="/input"
+                className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${
+                  pathname === '/input'
+                    ? 'bg-emerald-50 text-[#0B6B4F] dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                <PlusCircle className="h-5 w-5" />
+                <span>Input Data & CSV</span>
+              </Link>
+            )}
             <Link
               href="/tanya-ai"
               className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${
@@ -127,7 +146,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <MessageCircle className="h-5 w-5" />
               <span>Tanya AI</span>
             </Link>
-            {user.role === 'platform_admin' && (
+            {roleCaps.canViewPlatformAdmin && (
               <Link
                 href="/admin"
                 className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${
@@ -143,11 +162,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
 
-        <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/40">
-          <p className="text-xs font-semibold text-[#0B6B4F] dark:text-emerald-300">
-            Paket: {activeBusiness.plan === 'premium_plus' ? 'Premium+' : activeBusiness.plan === 'premium' ? 'Premium' : 'Free'}
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+        <div className="space-y-1.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/40">
+          <div className="flex items-center justify-between gap-1">
+            <Badge variant={roleCaps.badgeVariant} className="text-[10px]">
+              {roleCaps.shortLabel}
+            </Badge>
+            <span className="text-[11px] font-semibold text-[#0B6B4F] dark:text-emerald-300">
+              {activeBusiness.plan === 'premium_plus'
+                ? 'Premium+'
+                : activeBusiness.plan === 'premium'
+                  ? 'Premium'
+                  : 'Free'}
+            </span>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
             {activeBusiness.city} • {activeBusiness.openHour}–{activeBusiness.closeHour}
           </p>
         </div>
@@ -174,9 +202,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
               </button>
 
-              <Badge variant="success" className="shrink-0 text-[10px] tracking-wide">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                AI SIAGA
+              <Badge variant={roleCaps.badgeVariant} className="shrink-0 text-[10px] tracking-wide">
+                {roleCaps.shortLabel}
               </Badge>
 
               {storeMenuOpen && (
@@ -202,14 +229,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <span className="text-xs text-muted-foreground">{biz.city}</span>
                     </button>
                   ))}
-                  <Link
-                    href="/onboarding"
-                    onClick={() => setStoreMenuOpen(false)}
-                    className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-border px-3 py-2.5 text-xs font-semibold text-[#0B6B4F] hover:bg-muted"
-                  >
-                    <PlusCircle className="h-4 w-4" />
-                    Tambah Gerai Baru
-                  </Link>
+                  {roleCaps.canCreateOutlet && (
+                    <Link
+                      href="/onboarding"
+                      onClick={() => setStoreMenuOpen(false)}
+                      className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-border px-3 py-2.5 text-xs font-semibold text-[#0B6B4F] hover:bg-muted"
+                    >
+                      <PlusCircle className="h-4 w-4" />
+                      Tambah Gerai Baru
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
@@ -270,7 +299,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md lg:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-4">
-          {NAV_TABS.map((tab) => {
+          {navTabs.map((tab) => {
             const Icon = tab.icon;
             const active = pathname === tab.href;
             return (
@@ -295,33 +324,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <BottomSheet
         open={notifOpen}
         onClose={() => setNotifOpen(false)}
-        title="Notifikasi & Pengingat AI"
+        title={activeRole === 'kasir' ? 'Pengingat Shift Kasir' : 'Notifikasi & Pengingat AI'}
         subtitle={activeBusiness.name}
       >
         <div className="space-y-3 text-sm">
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900 dark:bg-emerald-950/40">
-            <p className="font-semibold text-[#0B6B4F] dark:text-emerald-300">
-              Ringkasan Senin Pagi Siap Dibaca
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Cek daftar aksi prioritas minggu ini dan teks siap kirim ke WhatsApp di tab Rekomendasi.
-            </p>
-            <Link
-              href="/rekomendasi"
-              onClick={() => setNotifOpen(false)}
-              className="mt-2 inline-block text-xs font-bold text-[#0B6B4F] underline"
-            >
-              Lihat Rekomendasi →
-            </Link>
-          </div>
-          <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-900 dark:bg-amber-950/40">
-            <p className="font-semibold text-amber-900 dark:text-amber-300">
-              Peringatan Kenaikan HPP Bahan
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Pantau menu yang marginnya turun di bawah {activeBusiness.lowMarginThreshold}% di tab Analisis.
-            </p>
-          </div>
+          {activeRole === 'kasir' ? (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900 dark:bg-emerald-950/40">
+              <p className="font-semibold text-[#0B6B4F] dark:text-emerald-300">
+                Promo &amp; Bundling Counter Siap Ditawarkan
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Cek daftar paket bundling yang sedang aktif untuk ditawarkan ke pelanggan hari ini.
+              </p>
+              <Link
+                href="/rekomendasi"
+                onClick={() => setNotifOpen(false)}
+                className="mt-2 inline-block text-xs font-bold text-[#0B6B4F] underline"
+              >
+                Lihat Promo Aktif →
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900 dark:bg-emerald-950/40">
+                <p className="font-semibold text-[#0B6B4F] dark:text-emerald-300">
+                  Ringkasan Senin Pagi Siap Dibaca
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Cek daftar aksi prioritas minggu ini dan teks siap kirim ke WhatsApp di tab Rekomendasi.
+                </p>
+                <Link
+                  href="/rekomendasi"
+                  onClick={() => setNotifOpen(false)}
+                  className="mt-2 inline-block text-xs font-bold text-[#0B6B4F] underline"
+                >
+                  Lihat Rekomendasi →
+                </Link>
+              </div>
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-900 dark:bg-amber-950/40">
+                <p className="font-semibold text-amber-900 dark:text-amber-300">
+                  Peringatan Kenaikan HPP Bahan
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Pantau menu yang marginnya turun di bawah {activeBusiness.lowMarginThreshold}% di tab Analisis.
+                </p>
+              </div>
+            </>
+          )}
         </div>
       </BottomSheet>
     </div>
