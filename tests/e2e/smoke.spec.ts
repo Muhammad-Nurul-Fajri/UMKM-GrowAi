@@ -166,7 +166,7 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     await page.goto('/auth');
     await page.click('button:has-text("Masuk: Admin")');
     await page.waitForURL('**/ringkasan');
-    await expect(page.locator('text=ADMIN GERAI').first()).toBeVisible();
+    await expect(page.locator('header').locator('text=ADMIN GERAI')).toBeVisible();
     await page.goto('/profil');
     await expect(page.locator('button:has-text("Paket Harga")')).toHaveCount(0);
     await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST' }));
