@@ -41,6 +41,7 @@ import { useApp } from '@/components/providers/app-provider';
 import { Button } from '@/components/ui/button';
 import { Badge, Card, CardContent } from '@/components/ui/primitives';
 import { RevealOnScroll } from '@/components/ui/scroll-reveal';
+import { BrandLogo } from '@/components/ui/brand-logo';
 import {
   HeroCarouselBackground,
   HeroCarouselControls,
@@ -352,21 +353,11 @@ export default function PublicLandingPage() {
         </div>
       </div>
 
-      {/* Sticky Main Header */}
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-card/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6 lg:px-8">
-          <Link href="/" className="flex min-w-0 items-center gap-2">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0B6B4F] text-white shadow-sm sm:h-10 sm:w-10 sm:rounded-2xl">
-              <Zap className="h-4 w-4 sm:h-5 sm:w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-extrabold tracking-tight text-foreground sm:text-base">
-                UMKM Growth AI
-              </p>
-              <p className="truncate text-[10px] text-muted-foreground sm:text-[11px]">
-                Penasihat Bisnis Kuliner
-              </p>
-            </div>
+      {/* Sticky Main Header (High-Contrast Surface for Logo & Website Title) */}
+      <header className="sticky top-0 z-30 border-b border-border bg-white/95 shadow-sm backdrop-blur-md dark:bg-card/95">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
+          <Link href="/" className="min-w-0">
+            <BrandLogo size="md" subtitle="Penasihat Bisnis Kuliner" />
           </Link>
 
           <nav
@@ -1282,13 +1273,8 @@ export default function PublicLandingPage() {
       <footer className="border-t border-border bg-card">
         <div className="mx-auto max-w-6xl px-3 py-8 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-            <div className="col-span-2 space-y-2 lg:col-span-1">
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0B6B4F] text-white">
-                  <Coffee className="h-4 w-4" />
-                </span>
-                <span className="text-sm font-extrabold text-foreground">UMKM Growth AI</span>
-              </div>
+            <div className="col-span-2 space-y-2.5 lg:col-span-1">
+              <BrandLogo size="sm" subtitle="Dari data jadi keputusan" />
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Dari data transaksi menjadi keputusan bisnis. Dibangun untuk warung makan, kedai
                 kopi, dan kafe kecil Indonesia.

@@ -17,6 +17,7 @@ import {
 import { useApp } from '@/components/providers/app-provider';
 import { Button } from '@/components/ui/button';
 import { Badge, Card, CardContent, Input } from '@/components/ui/primitives';
+import { BrandLogo } from '@/components/ui/brand-logo';
 
 type DemoRoleKey = 'owner' | 'admin' | 'kasir' | 'free_owner';
 
@@ -149,15 +150,17 @@ function AuthFormInner() {
   return (
     <div className="min-h-screen bg-background px-3 py-6 sm:px-6 lg:py-10">
       <div className="mx-auto max-w-5xl space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-white px-4 py-3 shadow-sm dark:bg-card">
+          <Link href="/" className="min-w-0">
+            <BrandLogo size="md" subtitle="Penasihat Bisnis Kuliner" />
+          </Link>
           <Link
             href="/"
-            className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-border px-3 text-xs font-bold text-foreground hover:bg-muted sm:text-sm"
           >
             <ArrowLeft className="h-4 w-4" />
-            Kembali ke Beranda
+            Beranda
           </Link>
-          <Badge variant="success">UMKM Growth AI</Badge>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">

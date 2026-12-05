@@ -3,14 +3,18 @@ import './globals.css';
 import { AppProvider } from '@/components/providers/app-provider';
 
 export const metadata: Metadata = {
-  title: 'UMKM Growth AI — Dari data transaksi menjadi keputusan bisnis',
+  title: 'UMKM Grow AI — Dari data transaksi menjadi keputusan bisnis',
   description:
     'Penasihat bisnis AI untuk UMKM kuliner Indonesia. Ubah data penjualan harian menjadi aksi mingguan siap jalan.',
   manifest: '/manifest.webmanifest',
+  icons: {
+    icon: '/images/brand/umkm-grow-ai-logo.jpg',
+    apple: '/images/brand/umkm-grow-ai-logo.jpg',
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'UMKM Growth AI',
+    title: 'UMKM Grow AI',
   },
 };
 

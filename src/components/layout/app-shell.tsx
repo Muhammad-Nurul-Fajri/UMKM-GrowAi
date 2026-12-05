@@ -21,6 +21,7 @@ import {
 import { useApp } from '@/components/providers/app-provider';
 import { BottomSheet } from '@/components/ui/feedback';
 import { Badge } from '@/components/ui/primitives';
+import { BrandLogo } from '@/components/ui/brand-logo';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -87,16 +88,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex">
       {/* Desktop Sidebar (>=1024px) */}
-      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-card lg:p-4">
-        <div className="mb-6 flex items-center gap-2.5 px-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#0B6B4F] text-white shadow-sm">
-            <Store className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="text-sm font-bold leading-tight">UMKM Growth AI</p>
-            <p className="text-[11px] text-muted-foreground">Penasihat Bisnis Kuliner</p>
-          </div>
-        </div>
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-white lg:p-4 dark:lg:bg-card">
+        <Link href="/ringkasan" className="mb-6 block px-1">
+          <BrandLogo size="md" subtitle="Penasihat Bisnis Kuliner" />
+        </Link>
 
         <nav aria-label="Menu utama desktop" className="flex-1 space-y-1.5">
           {navTabs.map((tab) => {
@@ -183,17 +178,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Sticky Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-border/70 bg-card/95 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-4">
+        {/* Sticky Top Bar (High-Contrast Brand + Store Switcher) */}
+        <header className="sticky top-0 z-30 border-b border-border/80 bg-white/95 backdrop-blur-md dark:bg-card/95">
+          <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3 sm:px-6">
             <div className="relative flex min-w-0 items-center gap-2">
+              <Link href="/ringkasan" className="lg:hidden">
+                <BrandLogo size="sm" showTitle={false} />
+              </Link>
               <button
                 type="button"
                 onClick={() => setStoreMenuOpen((o) => !o)}
                 aria-label="Pilih gerai"
                 className="flex min-h-[40px] min-w-0 items-center gap-1.5 rounded-xl px-1.5 py-1 text-left hover:bg-muted"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#0B6B4F] dark:bg-emerald-950 dark:text-emerald-300">
+                <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#0B6B4F] dark:bg-emerald-950 dark:text-emerald-300 lg:flex">
                   <Store className="h-4 w-4" />
                 </span>
                 <span className="truncate text-sm font-bold text-foreground">
@@ -275,8 +273,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </header>
 
-        {/* Page Content */}
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-28 pt-4 lg:pb-10">
+        {/* Page Content — Responsive width for mobile, tablet & desktop */}
+        <main className="mx-auto w-full max-w-5xl flex-1 px-3 pb-28 pt-4 sm:px-6 lg:pb-10">
           {children}
         </main>
       </div>
