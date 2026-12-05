@@ -80,7 +80,8 @@ export async function POST(req: Request) {
     parsed.data.message,
     ctx.business,
     snapshot,
-    recs
+    recs,
+    ctx.role ?? 'owner'
   );
 
   const assistantMsg = {

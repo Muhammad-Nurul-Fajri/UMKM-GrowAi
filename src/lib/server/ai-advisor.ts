@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AnalyticsSnapshot, Business, Recommendation } from '@/types/domain';
+import type { AnalyticsSnapshot, Business, MemberRole, Recommendation } from '@/types/domain';
 import { formatCompactIDR, formatIDR } from '@/lib/utils';
 
 const OUT_OF_SCOPE_PATTERNS = [
@@ -30,8 +30,47 @@ function buildDeterministicAnswer(
   question: string,
   business: Business,
   snapshot: AnalyticsSnapshot,
-  recommendations: Recommendation[]
+  recommendations: Recommendation[],
+  role: MemberRole = 'owner'
 ): GroundedChatReply {
+  if (role === 'kasir') {
+    const q = question.toLowerCase();
+    if (
+      q.includes('hpp') ||
+      q.includes('margin') ||
+      q.includes('profit') ||
+      q.includes('untung') ||
+      q.includes('iklan') ||
+      q.includes('roas') ||
+      q.includes('omzet')
+    ) {
+      return {
+        answer:
+          'Untuk menjaga kerahasiaan keuangan usaha, informasi HPP, margin, profit, omzet total, dan anggaran iklan hanya dapat diakses oleh Admin Gerai atau Pemilik Usaha. Anda tetap dapat menanyakan jam ramai, menu paling laris, atau promo aktif di counter.',
+        sources: ['Pembatasan Akses Peran Kasir'],
+        mode: 'refusal',
+      };
+    }
+
+    if (q.includes('promo') || q.includes('bundling') || q.includes('tawar')) {
+      const topRec = recommendations[0];
+      return {
+        answer: topRec
+          ? `Promo/bundling prioritas untuk ditawarkan di kasir: "${topRec.title}". Langkah cepat: ${topRec.steps[0] ?? topRec.reason}`
+          : 'Belum ada promo bundling khusus yang aktif saat ini.',
+        sources: ['Panduan Promo Counter'],
+        mode: 'deterministic_fallback',
+      };
+    }
+
+    const topMenu = snapshot.productRankings[0];
+    return {
+      answer: `Info shift ${business.name}: Jam paling ramai berada di ${snapshot.peakHoursLabel} dan jam lebih santai di ${snapshot.slowHoursLabel}. Menu paling banyak dipesan saat ini adalah ${topMenu ? `${topMenu.name} (${topMenu.unitsSold} porsi)` : 'belum tersedia'}.`,
+      sources: ['Jadwal Jam Ramai', 'Menu Paling Laris'],
+      mode: 'deterministic_fallback',
+    };
+  }
+
   if (!snapshot.hasSufficientData) {
     return {
       answer: `Data transaksi ${business.name} masih kurang dari 10 transaksi (${snapshot.totalTransactions} tercatat). Tambahkan transaksi harian atau impor CSV dulu agar saya bisa menjawab berdasarkan angka nyata Anda.`,
@@ -110,7 +149,8 @@ export async function generateGroundedChatReply(
   question: string,
   business: Business,
   snapshot: AnalyticsSnapshot,
-  recommendations: Recommendation[]
+  recommendations: Recommendation[],
+  role: MemberRole = 'owner'
 ): Promise<GroundedChatReply> {
   if (!isPromptSafeAndInScope(question)) {
     return {
@@ -121,7 +161,10 @@ export async function generateGroundedChatReply(
     };
   }
 
-  const deterministic = buildDeterministicAnswer(question, business, snapshot, recommendations);
+  const deterministic = buildDeterministicAnswer(question, business, snapshot, recommendations, role);
+  if (deterministic.mode === 'refusal') {
+    return deterministic;
+  }
   const geminiKey = process.env.GEMINI_API_KEY;
 
   if (!geminiKey) {

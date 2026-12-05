@@ -10,15 +10,21 @@ import { Button } from '@/components/ui/button';
 import { Badge, Card, CardContent, Input } from '@/components/ui/primitives';
 import type { AiChatMessage } from '@/types/domain';
 
-const SUGGESTED_QUESTIONS = [
-  'Menu apa yang paling untung?',
-  'Kapan jam paling sepi?',
-  'Bagaimana performa iklan?',
-  'Apa prioritas aksi minggu ini?',
-];
-
 export default function TanyaAiPage() {
-  const { activeBusiness, showToast } = useApp();
+  const { activeBusiness, activeRole, showToast } = useApp();
+  const suggestedQuestions =
+    activeRole === 'kasir'
+      ? [
+          'Kapan jam paling ramai?',
+          'Menu apa yang paling laris?',
+          'Promo apa yang sedang aktif?',
+        ]
+      : [
+          'Menu apa yang paling untung?',
+          'Kapan jam paling sepi?',
+          'Bagaimana performa iklan?',
+          'Apa prioritas aksi minggu ini?',
+        ];
   const [input, setInput] = React.useState('');
   const [messages, setMessages] = React.useState<AiChatMessage[]>([]);
   const [streamingText, setStreamingText] = React.useState('');
@@ -155,7 +161,7 @@ export default function TanyaAiPage() {
           <>
             {/* Suggested question chips */}
             <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-              {SUGGESTED_QUESTIONS.map((q) => (
+              {suggestedQuestions.map((q) => (
                 <button
                   key={q}
                   type="button"
