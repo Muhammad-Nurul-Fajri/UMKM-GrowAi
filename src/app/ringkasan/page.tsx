@@ -15,6 +15,7 @@ import {
   Package,
   PieChart,
   Receipt,
+  Shield,
   Sparkles,
   Target,
   TrendingUp,
@@ -39,9 +40,10 @@ const SevenDayChart = dynamic(
 );
 
 export default function RingkasanPage() {
-  const { user, activeBusiness, showToast } = useApp();
+  const { user, activeBusiness, activeRole, roleCaps, showToast } = useApp();
   const queryClient = useQueryClient();
   const [scoreSheetOpen, setScoreSheetOpen] = React.useState(false);
+  const isKasir = activeRole === 'kasir';
 
   const analyticsQuery = useQuery({
     queryKey: ['analytics', activeBusiness?.id, 30],
@@ -117,9 +119,34 @@ export default function RingkasanPage() {
           </Badge>
         </div>
 
-        {/* Hero Health Score Card (Matches Reference Prototype) */}
+        {/* Hero Card: Tailored per Role (Shift Kasir vs Executive Health Score) */}
         {analyticsQuery.isLoading || !snap ? (
           <Skeleton className="h-48 w-full rounded-[24px]" />
+        ) : isKasir ? (
+          <div className="hero-emerald-gradient rounded-[24px] p-5 text-white shadow-hero">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                  <Receipt className="h-3.5 w-3.5" />
+                  MODE OPERASIONAL KASIR
+                </p>
+                <p className="mt-1 text-xs text-emerald-100/85">Fokus Layanan &amp; Input Shift</p>
+                <p className="mt-0.5 text-2xl font-extrabold tracking-tight">
+                  {snap.kpis.avgDailyUnits} porsi/hari
+                </p>
+              </div>
+              <Badge className="border-white/25 bg-white/15 text-white">Shift Aktif</Badge>
+            </div>
+
+            <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-white/10 bg-black/20 p-3.5 text-xs leading-relaxed text-emerald-50">
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <p>
+                Jam paling ramai gerai: <strong>{snap.peakHoursLabel}</strong>. Menu terlaris saat
+                ini: <strong>{snap.productRankings[0]?.name ?? 'Belum ada'}</strong>. Tawarkan
+                paket bundling aktif saat pelanggan memesan di kasir.
+              </p>
+            </div>
+          </div>
         ) : (
           <div
             role="button"
@@ -159,13 +186,38 @@ export default function RingkasanPage() {
           </div>
         )}
 
-        {/* 2x2 KPI Grid */}
+        {/* KPI Grid: Kasir sees operational metrics; Admin/Owner see financial KPIs */}
         {analyticsQuery.isLoading || !snap ? (
           <div className="grid grid-cols-2 gap-3">
             <Skeleton className="h-28" />
             <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
+            {!isKasir && <Skeleton className="h-28" />}
+            {!isKasir && <Skeleton className="h-28" />}
+          </div>
+        ) : isKasir ? (
+          <div className="grid grid-cols-2 gap-3">
+            <Card>
+              <CardContent className="p-4">
+                <span className="text-xs font-medium text-muted-foreground">Total Order (30 Hr)</span>
+                <p className="mt-2 text-xl font-extrabold text-foreground">
+                  {snap.totalTransactions.toLocaleString('id-ID')} struk
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Rata-rata {snap.kpis.avgDailyUnits} porsi/hari
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <span className="text-xs font-medium text-muted-foreground">Menu Terlaris</span>
+                <p className="mt-2 truncate text-base font-extrabold text-foreground">
+                  {snap.productRankings[0]?.name ?? '—'}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-emerald-600">
+                  {snap.productRankings[0]?.unitsSold ?? 0} terjual
+                </p>
+              </CardContent>
+            </Card>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
@@ -253,8 +305,8 @@ export default function RingkasanPage() {
           </div>
         )}
 
-        {/* 7-Day Sales Trend Bar Chart */}
-        {snap && (
+        {/* 7-Day Sales Trend Bar Chart (Admin & Owner) */}
+        {snap && !isKasir && (
           <Card>
             <CardContent className="p-4">
               <div className="mb-2 flex items-center justify-between gap-2">
@@ -295,14 +347,18 @@ export default function RingkasanPage() {
                 </span>
                 <div>
                   <h2 className="text-sm font-extrabold text-foreground">
-                    3 Aksi Rekomendasi AI
+                    {isKasir ? 'Panduan Promo & Bundling Counter' : '3 Aksi Rekomendasi AI'}
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Dipersonalisasi untuk gerai Anda hari ini
+                    {isKasir
+                      ? 'Tawarkan paket berikut kepada pelanggan saat memesan'
+                      : 'Dipersonalisasi untuk gerai Anda hari ini'}
                   </p>
                 </div>
               </div>
-              <Badge variant="danger">PRIORITAS</Badge>
+              <Badge variant={isKasir ? 'success' : 'danger'}>
+                {isKasir ? 'COUNTER' : 'PRIORITAS'}
+              </Badge>
             </div>
 
             {recsQuery.isLoading ? (
@@ -339,21 +395,23 @@ export default function RingkasanPage() {
                           </span>
                           <p className="text-sm font-bold text-foreground">{rec.title}</p>
                         </div>
-                        <Badge
-                          variant={rec.category === 'stok' ? 'warning' : 'success'}
-                          className="shrink-0"
-                        >
-                          {rec.badgeText}
-                        </Badge>
+                        {!isKasir && (
+                          <Badge
+                            variant={rec.category === 'stok' ? 'warning' : 'success'}
+                            className="shrink-0"
+                          >
+                            {rec.badgeText}
+                          </Badge>
+                        )}
                       </div>
                       <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                        {rec.reason}
+                        {isKasir ? (rec.steps[0] ?? rec.reason) : rec.reason}
                       </p>
                     </div>
                   ))}
                 </div>
 
-                {firstPendingRec && (
+                {roleCaps.canApplyRecommendations && firstPendingRec && (
                   <Button
                     type="button"
                     size="lg"
@@ -396,41 +454,76 @@ export default function RingkasanPage() {
               <span className="text-xs font-bold text-foreground">Tanya AI</span>
             </Link>
 
-            <Link
-              href="/input?tab=hpp"
-              className="flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-[20px] border border-border bg-card p-3 text-center shadow-card transition-colors hover:bg-muted/50"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
-                <Calculator className="h-5 w-5" />
-              </span>
-              <span className="text-xs font-bold text-foreground">Hitung HPP</span>
-            </Link>
+            {roleCaps.canManageProductsHpp ? (
+              <Link
+                href="/input?tab=hpp"
+                className="flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-[20px] border border-border bg-card p-3 text-center shadow-card transition-colors hover:bg-muted/50"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
+                  <Calculator className="h-5 w-5" />
+                </span>
+                <span className="text-xs font-bold text-foreground">Hitung HPP</span>
+              </Link>
+            ) : (
+              <Link
+                href="/input?tab=eod"
+                className="flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-[20px] border border-border bg-card p-3 text-center shadow-card transition-colors hover:bg-muted/50"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                  <Check className="h-5 w-5" />
+                </span>
+                <span className="text-xs font-bold text-foreground">Tutup Hari</span>
+              </Link>
+            )}
           </div>
         </div>
 
-        {/* Target Level / Upgrade Nudge */}
-        <Link href="/profil">
-          <Card className="transition-colors hover:bg-muted/40">
-            <CardContent className="flex items-center justify-between gap-3 p-4">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600 dark:bg-rose-950">
-                  <Target className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-sm font-bold text-foreground">
-                    Target Level: Kedai Ramai
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {remainingTx > 0
-                      ? `Sisa ${remainingTx} transaksi menuju Tier Platinum`
-                      : 'Tier Platinum tercapai! Cek paket & integrasi POS.'}
-                  </p>
+        {/* Role-specific Bottom Action Cards */}
+        {roleCaps.canViewPlatformAdmin && (
+          <Link href="/admin">
+            <Card className="border-emerald-200 bg-emerald-50/50 transition-colors hover:bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30">
+              <CardContent className="flex items-center justify-between gap-3 p-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0B6B4F] text-white">
+                    <Shield className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-foreground">Panel Admin Platform</p>
+                    <p className="text-xs text-muted-foreground">
+                      Pantau pengguna aktif mingguan, adopsi AI, &amp; log audit keamanan.
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </CardContent>
-          </Card>
-        </Link>
+                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+              </CardContent>
+            </Card>
+          </Link>
+        )}
+
+        {roleCaps.canManageBilling && (
+          <Link href="/profil?tab=paket">
+            <Card className="transition-colors hover:bg-muted/40">
+              <CardContent className="flex items-center justify-between gap-3 p-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600 dark:bg-rose-950">
+                    <Target className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-foreground">
+                      Target Level: Kedai Ramai
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {remainingTx > 0
+                        ? `Sisa ${remainingTx} transaksi menuju Tier Platinum`
+                        : 'Tier Platinum tercapai! Cek paket & integrasi POS.'}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+              </CardContent>
+            </Card>
+          </Link>
+        )}
       </div>
 
       {/* Explainable Health Score Breakdown Bottom Sheet */}
