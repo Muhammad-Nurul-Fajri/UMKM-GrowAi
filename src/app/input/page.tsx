@@ -49,8 +49,14 @@ function InputDataInner() {
     ['kasir', 'eod', 'hpp', 'csv'].includes(initialTab) ? initialTab : 'kasir'
   );
 
-  const { activeBusiness, isOffline, refreshQueueCount, showToast } = useApp();
+  const { activeBusiness, activeRole, roleCaps, isOffline, refreshQueueCount, showToast } = useApp();
   const queryClient = useQueryClient();
+
+  React.useEffect(() => {
+    if (activeRole === 'kasir' && (activeTab === 'hpp' || activeTab === 'csv')) {
+      setActiveTab('kasir');
+    }
+  }, [activeRole, activeTab]);
 
   const productsQuery = useQuery({
     queryKey: ['products', activeBusiness?.id],
@@ -374,20 +380,30 @@ function InputDataInner() {
     <AppShell>
       <div className="space-y-4">
         <div>
-          <h1 className="text-xl font-extrabold text-foreground">Input Data Penjualan & HPP</h1>
+          <h1 className="text-xl font-extrabold text-foreground">
+            {activeRole === 'kasir' ? 'Input Kasir & Tutup Hari' : 'Input Data Penjualan & HPP'}
+          </h1>
           <p className="text-xs text-muted-foreground">
-            Catat cepat pakai satu tangan, ringkasan tutup hari, atau impor dari kasir/Excel.
+            {activeRole === 'kasir'
+              ? 'Catat transaksi shift Anda cepat pakai satu tangan atau ringkasan tutup hari.'
+              : 'Catat cepat pakai satu tangan, ringkasan tutup hari, atau impor dari kasir/Excel.'}
           </p>
         </div>
 
         {/* Segmented Tabs */}
-        <div className="grid grid-cols-4 gap-1 rounded-2xl bg-muted p-1">
+        <div
+          className={`grid gap-1 rounded-2xl bg-muted p-1 ${
+            roleCaps.canManageProductsHpp ? 'grid-cols-4' : 'grid-cols-2'
+          }`}
+        >
           {[
-            { id: 'kasir', label: 'Kasir' },
-            { id: 'eod', label: 'Tutup Hari' },
-            { id: 'hpp', label: 'HPP & Iklan' },
-            { id: 'csv', label: 'Impor CSV' },
-          ].map((t) => (
+            { id: 'kasir', label: 'Kasir', allowed: true },
+            { id: 'eod', label: 'Tutup Hari', allowed: true },
+            { id: 'hpp', label: 'HPP & Iklan', allowed: roleCaps.canManageProductsHpp },
+            { id: 'csv', label: 'Impor CSV', allowed: roleCaps.canImportCsv },
+          ]
+            .filter((t) => t.allowed)
+            .map((t) => (
             <button
               key={t.id}
               type="button"

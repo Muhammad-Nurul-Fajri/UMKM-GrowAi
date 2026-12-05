@@ -23,7 +23,8 @@ import type { Recommendation, WeeklyDigest } from '@/types/domain';
 type FilterTab = 'semua' | 'bundling' | 'promo' | 'harga_hpp';
 
 export default function RekomendasiPage() {
-  const { activeBusiness, showToast } = useApp();
+  const { activeBusiness, activeRole, roleCaps, showToast } = useApp();
+  const isKasir = activeRole === 'kasir';
   const queryClient = useQueryClient();
   const [filter, setFilter] = React.useState<FilterTab>('semua');
   const [simRec, setSimRec] = React.useState<Recommendation | null>(null);
@@ -147,14 +148,18 @@ export default function RekomendasiPage() {
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h1 className="text-xl font-extrabold text-foreground">Aksi Rekomendasi AI</h1>
+            <h1 className="text-xl font-extrabold text-foreground">
+              {isKasir ? 'Panduan Promo & Bundling Counter' : 'Aksi Rekomendasi AI'}
+            </h1>
             <p className="text-xs text-muted-foreground">
-              Setiap saran dihitung dari transaksi & HPP asli Anda.
+              {isKasir
+                ? 'Daftar paket promo yang dapat Anda tawarkan kepada pelanggan saat memesan.'
+                : 'Setiap saran dihitung dari transaksi & HPP asli Anda.'}
             </p>
           </div>
           <Badge variant="success">
             <Sparkles className="h-3 w-3" />
-            {recs.length} Aksi
+            {recs.length} {isKasir ? 'Panduan' : 'Aksi'}
           </Badge>
         </div>
 
@@ -181,49 +186,52 @@ export default function RekomendasiPage() {
           ))}
         </div>
 
-        {/* Weekly Digest Card */}
-        {digest ? (
-          <Card className="border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30">
-            <CardContent className="space-y-2.5 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold uppercase tracking-wide text-[#0B6B4F] dark:text-emerald-300">
-                  Ringkasan Senin Pagi • {digest.weekLabel}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(digest.whatsappText);
-                    showToast('Teks WhatsApp berhasil disalin!', 'success');
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[11px] font-bold text-[#0B6B4F] shadow-sm"
-                >
-                  <Copy className="h-3 w-3" />
-                  Salin WA
-                </button>
-              </div>
-              <p className="text-xs leading-relaxed text-foreground">{digest.summaryText}</p>
-            </CardContent>
-          </Card>
-        ) : (
-          !recsQuery.isLoading && (
-            <Card className="border-dashed">
-              <CardContent className="flex items-center justify-between gap-3 p-4">
-                <div className="flex items-center gap-2.5">
-                  <Lock className="h-4 w-4 text-amber-600" />
-                  <p className="text-xs text-muted-foreground">
-                    Ringkasan Mingguan otomatis & strategi lanjutan tersedia di paket{' '}
-                    <strong className="text-foreground">Premium</strong>.
-                  </p>
+        {/* Weekly Digest Card (Admin & Owner only) */}
+        {!isKasir &&
+          (digest ? (
+            <Card className="border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30">
+              <CardContent className="space-y-2.5 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold uppercase tracking-wide text-[#0B6B4F] dark:text-emerald-300">
+                    Ringkasan Senin Pagi • {digest.weekLabel}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(digest.whatsappText);
+                      showToast('Teks WhatsApp berhasil disalin!', 'success');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[11px] font-bold text-[#0B6B4F] shadow-sm"
+                  >
+                    <Copy className="h-3 w-3" />
+                    Salin WA
+                  </button>
                 </div>
-                <Link href="/profil?tab=paket">
-                  <Button size="sm" variant="secondary">
-                    Upgrade
-                  </Button>
-                </Link>
+                <p className="text-xs leading-relaxed text-foreground">{digest.summaryText}</p>
               </CardContent>
             </Card>
-          )
-        )}
+          ) : (
+            !recsQuery.isLoading && (
+              <Card className="border-dashed">
+                <CardContent className="flex items-center justify-between gap-3 p-4">
+                  <div className="flex items-center gap-2.5">
+                    <Lock className="h-4 w-4 text-amber-600" />
+                    <p className="text-xs text-muted-foreground">
+                      Ringkasan Mingguan otomatis &amp; strategi lanjutan tersedia di paket{' '}
+                      <strong className="text-foreground">Premium</strong>.
+                    </p>
+                  </div>
+                  {roleCaps.canManageBilling && (
+                    <Link href="/profil?tab=paket">
+                      <Button size="sm" variant="secondary">
+                        Upgrade
+                      </Button>
+                    </Link>
+                  )}
+                </CardContent>
+              </Card>
+            )
+          ))}
 
         {/* Recommendation List */}
         {recsQuery.isLoading ? (
@@ -271,20 +279,24 @@ export default function RekomendasiPage() {
                       </div>
                       <h2 className="text-base font-extrabold text-foreground">{rec.title}</h2>
                     </div>
-                    <Badge variant="success" className="shrink-0">
-                      {rec.impactLabel}
-                    </Badge>
+                    {!isKasir && (
+                      <Badge variant="success" className="shrink-0">
+                        {rec.impactLabel}
+                      </Badge>
+                    )}
                   </div>
 
                   {/* Plain-language "Kenapa?" */}
-                  <div className="rounded-2xl bg-muted/60 p-3 text-xs leading-relaxed">
-                    <p className="font-bold text-foreground">Kenapa disarankan?</p>
-                    <p className="mt-0.5 text-muted-foreground">{rec.reason}</p>
-                    <p className="mt-1.5 text-[11px] font-medium text-[#0B6B4F]">
-                      Perkiraan dampak: {formatCompactIDR(rec.impactMin)} –{' '}
-                      {formatCompactIDR(rec.impactMax)} (perkiraan, bukan jaminan)
-                    </p>
-                  </div>
+                  {!isKasir && (
+                    <div className="rounded-2xl bg-muted/60 p-3 text-xs leading-relaxed">
+                      <p className="font-bold text-foreground">Kenapa disarankan?</p>
+                      <p className="mt-0.5 text-muted-foreground">{rec.reason}</p>
+                      <p className="mt-1.5 text-[11px] font-medium text-[#0B6B4F]">
+                        Perkiraan dampak: {formatCompactIDR(rec.impactMin)} –{' '}
+                        {formatCompactIDR(rec.impactMax)} (perkiraan, bukan jaminan)
+                      </p>
+                    </div>
+                  )}
 
                   {/* Action Steps */}
                   <div className="space-y-1">
@@ -313,73 +325,80 @@ export default function RekomendasiPage() {
                     </div>
                   )}
 
-                  {/* Buttons */}
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {rec.status === 'baru' || rec.status === 'diabaikan' ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        className="flex-1"
-                        disabled={actionMutation.isPending}
-                        onClick={() =>
-                          actionMutation.mutate({
-                            recommendationId: rec.id,
-                            status: 'diterapkan',
-                          })
-                        }
-                      >
-                        <Zap className="h-3.5 w-3.5 text-emerald-400" />
-                        Terapkan
-                      </Button>
-                    ) : rec.status === 'diterapkan' ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="primary"
-                        className="flex-1"
-                        disabled={actionMutation.isPending}
-                        onClick={() =>
-                          actionMutation.mutate({
-                            recommendationId: rec.id,
-                            status: 'diukur',
-                          })
-                        }
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Ukur Hasil
-                      </Button>
-                    ) : null}
+                  {/* Buttons (Only Admin Gerai & Owner can apply/simulate/dismiss) */}
+                  {roleCaps.canApplyRecommendations ? (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {rec.status === 'baru' || rec.status === 'diabaikan' ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="flex-1"
+                          disabled={actionMutation.isPending}
+                          onClick={() =>
+                            actionMutation.mutate({
+                              recommendationId: rec.id,
+                              status: 'diterapkan',
+                            })
+                          }
+                        >
+                          <Zap className="h-3.5 w-3.5 text-emerald-400" />
+                          Terapkan
+                        </Button>
+                      ) : rec.status === 'diterapkan' ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="primary"
+                          className="flex-1"
+                          disabled={actionMutation.isPending}
+                          onClick={() =>
+                            actionMutation.mutate({
+                              recommendationId: rec.id,
+                              status: 'diukur',
+                            })
+                          }
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Ukur Hasil
+                        </Button>
+                      ) : null}
 
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        setSimResult(null);
-                        setSimPlanError('');
-                        setSimRec(rec);
-                      }}
-                    >
-                      <Sliders className="h-3.5 w-3.5" />
-                      Simulasikan
-                    </Button>
-
-                    {rec.status === 'baru' && (
                       <Button
                         type="button"
                         size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          actionMutation.mutate({
-                            recommendationId: rec.id,
-                            status: 'diabaikan',
-                          })
-                        }
+                        variant="secondary"
+                        onClick={() => {
+                          setSimResult(null);
+                          setSimPlanError('');
+                          setSimRec(rec);
+                        }}
                       >
-                        Nanti
+                        <Sliders className="h-3.5 w-3.5" />
+                        Simulasikan
                       </Button>
-                    )}
-                  </div>
+
+                      {rec.status === 'baru' && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            actionMutation.mutate({
+                              recommendationId: rec.id,
+                              status: 'diabaikan',
+                            })
+                          }
+                        >
+                          Nanti
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="rounded-xl bg-muted/50 px-3 py-2 text-[11px] font-medium text-muted-foreground">
+                      Mode Kasir (Baca Saja): Pengaktifan &amp; simulasi strategi dilakukan oleh
+                      Admin Gerai atau Pemilik.
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             ))}
