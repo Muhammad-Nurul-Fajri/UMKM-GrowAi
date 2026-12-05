@@ -173,12 +173,12 @@ export default function AnalisisPage() {
         </div>
 
         {analyticsQuery.isLoading || !snap ? (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <Skeleton className="h-56" />
             <Skeleton className="h-56" />
           </div>
         ) : (
-          <>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {/* 1. Menu Terlaris & Margin */}
             <Card>
               <CardContent className="space-y-3 p-4">
@@ -396,7 +396,7 @@ export default function AnalisisPage() {
                 </div>
               </CardContent>
             </Card>
-          </>
+          </div>
         )}
       </div>
       )}
