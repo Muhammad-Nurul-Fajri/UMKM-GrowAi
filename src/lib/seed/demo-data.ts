@@ -520,7 +520,7 @@ export function buildDemoWeeklyDigest(businessId = DEMO_BUSINESS_ID): WeeklyDige
   };
 }
 
-export function buildDemoInitialRecommendations(businessId = DEMO_BUSINESS_ID): Recommendation[] {
+export function buildDemoInitialRecommendations(): Recommendation[] {
   return [];
 }
 

@@ -1,0 +1,99 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('UMKM Growth AI End-to-End Flow', () => {
+  test('signup -> onboarding -> import CSV -> dashboard -> apply recommendation & server plan check', async ({
+    page,
+    request,
+  }) => {
+    const uniqueEmail = `pemilik-${Date.now()}@kopites.id`;
+
+    // 1. Register new user
+    await page.goto('/auth?mode=register');
+    await page.fill('input[name="fullName"]', 'Mbak Sari');
+    await page.fill('input[name="email"]', uniqueEmail);
+    await page.fill('input[name="password"]', 'SariKopi2026');
+    await page.click('button[type="submit"]');
+
+    // 2. Complete 3-step onboarding wizard with demo data
+    await page.waitForURL('**/onboarding');
+    await page.fill('#bizName', 'Warung Kopi Sari');
+    await page.click('button:has-text("Lanjut")');
+
+    await page.fill('#bizCity', 'Yogyakarta');
+    await page.click('button:has-text("Lanjut")');
+
+    await page.click('button:has-text("Buka Dashboard")');
+    await page.waitForURL('**/ringkasan');
+
+    // 3. Verify populated dashboard & no horizontal overflow at 390px
+    await expect(page.locator('text=Warung Kopi Sari')).toBeVisible();
+    await expect(page.locator('text=Kesehatan Bisnis Minggu Ini')).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+    );
+    expect(overflow).toBe(false);
+
+    // 4. Verify Free plan server-side gating (cannot bypass via direct API call)
+    const sessionRes = await page.evaluate(async () => {
+      const s = await fetch('/api/auth/session');
+      return s.json();
+    });
+    const bizId = sessionRes.businesses[0].id as string;
+
+    const simBlocked = await page.evaluate(async (id) => {
+      const res = await fetch('/api/recommendations/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessId: id,
+          recommendationId: 'any',
+          priceChangePct: 5,
+          discountPct: 10,
+          durationDays: 14,
+          expectedDailyUnits: 10,
+        }),
+      });
+      return res.status;
+    }, bizId);
+    expect(simBlocked).toBe(403);
+
+    // 5. Import valid CSV via Input page
+    await page.goto('/input?tab=csv');
+    const csvBuffer = Buffer.from(
+      'tanggal,produk,qty,harga,metode_bayar,channel\n2026-12-05 08:30,Kopi Tubruk Spesial,3,15000,qris,dine_in\n'
+    );
+    await page.setInputFiles('input[type="file"]', {
+      name: 'penjualan-harian.csv',
+      mimeType: 'text/csv',
+      buffer: csvBuffer,
+    });
+    await page.click('button:has-text("Impor 1 Baris Sekarang")');
+    await expect(page.locator('text=Berhasil: 1')).toBeVisible();
+
+    // 6. Navigate back to dashboard and apply recommendation
+    await page.goto('/ringkasan');
+    const applyBtn = page.locator('button:has-text("Terapkan Rekomendasi Hari Ini")');
+    await expect(applyBtn).toBeVisible();
+    await applyBtn.click();
+    await expect(page.locator('text=Sudah Diterapkan')).toBeVisible();
+
+    // Also verify unauthenticated request is rejected
+    const unauth = await request.get(`/api/analytics?businessId=${bizId}`);
+    expect(unauth.status()).toBe(401);
+  });
+
+  test('responsive check across 360px and 1440px on demo dashboard', async ({ page }) => {
+    await page.goto('/');
+    await page.click('button:has-text("Coba Demo: Kopi Kenangan Senja")');
+    await page.waitForURL('**/ringkasan');
+    await expect(page.locator('text=Kopi Kenangan Senja')).toBeVisible();
+
+    for (const width of [360, 430, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+      );
+      expect(hasOverflow).toBe(false);
+    }
+  });
+});
