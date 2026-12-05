@@ -99,7 +99,23 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
   }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: /keputusan bisnis/i })).toBeVisible();
+
+    // Scroll through gallery & sections to trigger scroll animations and verify MSME images load
+    await page.locator('#galeri-umkm').scrollIntoViewIfNeeded();
+    await expect(page.locator('text=Mendampingi Pelaku Usaha Kuliner Naik Kelas')).toBeVisible();
+    const imgChecks = await page.evaluate(() => {
+      const imgs = Array.from(document.querySelectorAll('img'));
+      return imgs.map((img) => ({
+        src: img.getAttribute('src'),
+        ok: img.complete && img.naturalWidth > 0,
+      }));
+    });
+    expect(imgChecks.length).toBeGreaterThanOrEqual(3);
+    expect(imgChecks.every((i) => i.ok)).toBe(true);
+
+    await page.locator('#cara-kerja').scrollIntoViewIfNeeded();
     await expect(page.locator('text=Bagaimana UMKM Growth AI Bekerja?')).toBeVisible();
+    await page.locator('#spesifikasi').scrollIntoViewIfNeeded();
     await page.click('button:has-text("Rumus Analitik")');
     await expect(page.locator('text=Margin Kotor Produk')).toBeVisible();
     await page.click('button:has-text("Keamanan & UU PDP")');
