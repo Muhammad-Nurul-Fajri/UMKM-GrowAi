@@ -94,8 +94,26 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     expect(unauth.status()).toBe(401);
   });
 
-  test('responsive check across 360px and 1440px on demo dashboard', async ({ page }) => {
+  test('responsive check across 360px and 1440px on public page and demo dashboard', async ({
+    page,
+  }) => {
     await page.goto('/');
+    await expect(page.getByRole('heading', { name: /keputusan bisnis/i })).toBeVisible();
+    await expect(page.locator('text=Bagaimana UMKM Growth AI Bekerja?')).toBeVisible();
+    await page.click('button:has-text("Rumus Analitik")');
+    await expect(page.locator('text=Margin Kotor Produk')).toBeVisible();
+    await page.click('button:has-text("Keamanan & UU PDP")');
+    await expect(page.locator('text=Kontrol Keamanan Aplikasi')).toBeVisible();
+
+    for (const width of [360, 430, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+      );
+      expect(hasOverflow).toBe(false);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.click('button:has-text("Coba Demo: Kopi Kenangan Senja")');
     await page.waitForURL('**/ringkasan');
     await expect(page.getByRole('heading', { name: 'Kopi Kenangan Senja' })).toBeVisible();
