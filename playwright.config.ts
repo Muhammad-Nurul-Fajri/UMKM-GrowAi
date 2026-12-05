@@ -12,7 +12,7 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   webServer: {
-    command: 'npm run dev -- --port 3000 --hostname 127.0.0.1',
+    command: 'npm run start -- -p 3000 -H 127.0.0.1',
     url: 'http://127.0.0.1:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
@@ -22,6 +22,7 @@ export default defineConfig({
       name: 'mobile-chromium',
       use: {
         ...devices['Pixel 5'],
+        channel: process.env.CI ? undefined : 'chrome',
         viewport: { width: 390, height: 844 },
       },
     },

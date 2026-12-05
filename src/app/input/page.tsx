@@ -4,7 +4,6 @@ import * as React from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Papa from 'papaparse';
-import ExcelJS from 'exceljs';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -277,6 +276,7 @@ function InputDataInner() {
         autoDetectColumns(headers);
       } else {
         const buffer = await file.arrayBuffer();
+        const { default: ExcelJS } = await import('exceljs');
         const workbook = new ExcelJS.Workbook();
         await workbook.xlsx.load(buffer);
         const sheet = workbook.worksheets[0];
