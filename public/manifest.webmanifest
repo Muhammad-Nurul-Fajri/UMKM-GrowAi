@@ -1,0 +1,27 @@
+{
+  "name": "UMKM Growth AI",
+  "short_name": "Growth AI",
+  "description": "Dari data transaksi menjadi keputusan bisnis. Penasihat bisnis AI untuk UMKM kuliner Indonesia.",
+  "start_url": "/ringkasan",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6FAF8",
+  "theme_color": "#0B6B4F",
+  "lang": "id-ID",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 150 33% 97%; /* #F6FAF8 soft light mint */
+    --foreground: 222 47% 11%; /* near-black slate #0F172A */
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 162 81% 23%; /* #0B6B4F deep emerald */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 152 44% 93%;
+    --secondary-foreground: 162 81% 18%;
+    --muted: 150 20% 94%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 142 71% 45%; /* #22C55E green accent */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 150 18% 89%;
+    --input: 150 18% 87%;
+    --ring: 162 81% 23%;
+    --radius: 1.125rem;
+  }
+
+  .dark {
+    --background: 164 35% 7%;
+    --foreground: 150 20% 96%;
+    --card: 164 28% 11%;
+    --card-foreground: 150 20% 96%;
+    --popover: 164 28% 11%;
+    --popover-foreground: 150 20% 96%;
+    --primary: 152 69% 40%;
+    --primary-foreground: 164 40% 6%;
+    --secondary: 164 24% 16%;
+    --secondary-foreground: 150 25% 90%;
+    --muted: 164 22% 16%;
+    --muted-foreground: 155 12% 68%;
+    --accent: 142 71% 45%;
+    --accent-foreground: 164 40% 6%;
+    --destructive: 0 68% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 164 20% 20%;
+    --input: 164 20% 22%;
+    --ring: 152 69% 45%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-size: 16px;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    overflow-x: hidden;
+  }
+}
+
+/* Custom utility classes for UMKM Growth AI */
+.hero-emerald-gradient {
+  background: linear-gradient(145deg, #0b6b4f 0%, #064e3b 52%, #032e22 100%);
+}
+
+.dark .hero-emerald-gradient {
+  background: linear-gradient(145deg, #0e7c5b 0%, #064e3b 55%, #02241b 100%);
+}
+
+/* Accessibility: respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Ensure crisp focus ring for keyboard & accessibility */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Hide scrollbars cleanly where appropriate */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
