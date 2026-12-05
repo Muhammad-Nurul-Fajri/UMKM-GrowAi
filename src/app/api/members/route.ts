@@ -37,6 +37,14 @@ export async function POST(req: Request) {
   );
   if (ctx.error || !ctx.state || !ctx.user) return ctx.error!;
 
+  // Admin Gerai can only invite Kasir; only Owner can assign Admin Gerai or Owner roles
+  if (ctx.role === 'admin' && parsed.data.role !== 'kasir') {
+    return NextResponse.json(
+      { error: 'Admin Gerai hanya dapat menambahkan anggota dengan peran Kasir.' },
+      { status: 403 }
+    );
+  }
+
   const existing = ctx.state.members.find(
     (m) => m.businessId === parsed.data.businessId && m.email === parsed.data.email
   );

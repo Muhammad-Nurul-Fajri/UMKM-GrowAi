@@ -175,6 +175,32 @@ function InputDataInner() {
   const [adAmount, setAdAmount] = React.useState('200000');
   const [adRevenue, setAdRevenue] = React.useState('780000');
   const [adCustomers, setAdCustomers] = React.useState('28');
+  const [editingHppMap, setEditingHppMap] = React.useState<Record<string, { price: string; hpp: string }>>({});
+
+  const updateProductMutation = useMutation({
+    mutationFn: async (vars: { productId: string; price: number; hpp: number }) => {
+      const res = await fetch('/api/products', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          businessId: activeBusiness!.id,
+          productId: vars.productId,
+          price: vars.price,
+          hpp: vars.hpp,
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? 'Gagal memperbarui harga/HPP');
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products', activeBusiness?.id] });
+      queryClient.invalidateQueries({ queryKey: ['analytics', activeBusiness?.id] });
+      queryClient.invalidateQueries({ queryKey: ['recommendations', activeBusiness?.id] });
+      showToast('Harga & HPP menu berhasil diperbarui!', 'success');
+    },
+    onError: (err: Error) => showToast(err.message, 'error'),
+  });
 
   const addProductMutation = useMutation({
     mutationFn: async () => {
@@ -633,107 +659,188 @@ function InputDataInner() {
           </Card>
         )}
 
-        {activeTab === 'hpp' && (
+        {activeTab === 'hpp' && roleCaps.canManageProductsHpp && (
           <div className="space-y-4">
-            <Card>
-              <CardContent className="space-y-3 p-4">
-                <h2 className="flex items-center gap-2 text-sm font-bold">
-                  Tambah Menu & Hitung <GlossaryTerm term="hpp" />
-                </h2>
-                <Input
-                  placeholder="Nama menu (contoh: Es Kopi Susu)"
-                  value={newMenuName}
-                  onChange={(e) => setNewMenuName(e.target.value)}
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold">Harga Jual (Rp)</label>
-                    <Input
-                      type="number"
-                      value={newMenuPrice}
-                      onChange={(e) => setNewMenuPrice(e.target.value)}
-                    />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Card>
+                <CardContent className="space-y-3 p-4">
+                  <h2 className="flex items-center gap-2 text-sm font-bold">
+                    Tambah Menu &amp; Hitung <GlossaryTerm term="hpp" />
+                  </h2>
+                  <Input
+                    placeholder="Nama menu (contoh: Es Kopi Susu)"
+                    value={newMenuName}
+                    onChange={(e) => setNewMenuName(e.target.value)}
+                  />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Harga Jual (Rp)</label>
+                      <Input
+                        type="number"
+                        value={newMenuPrice}
+                        onChange={(e) => setNewMenuPrice(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Modal / HPP (Rp)</label>
+                      <Input
+                        type="number"
+                        value={newMenuHpp}
+                        onChange={(e) => setNewMenuHpp(e.target.value)}
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold">Modal / HPP (Rp)</label>
-                    <Input
-                      type="number"
-                      value={newMenuHpp}
-                      onChange={(e) => setNewMenuHpp(e.target.value)}
-                    />
+                  <div className="flex items-center justify-between rounded-xl bg-muted/60 px-3 py-2 text-xs">
+                    <span>Perkiraan Margin Kotor:</span>
+                    <Badge variant={liveNewMargin < 30 ? 'warning' : 'success'}>
+                      {liveNewMargin}%
+                    </Badge>
                   </div>
-                </div>
-                <div className="flex items-center justify-between rounded-xl bg-muted/60 px-3 py-2 text-xs">
-                  <span>Perkiraan Margin Kotor:</span>
-                  <Badge variant={liveNewMargin < 30 ? 'warning' : 'success'}>
-                    {liveNewMargin}%
-                  </Badge>
-                </div>
-                <Button
-                  type="button"
-                  className="w-full"
-                  disabled={!newMenuName.trim() || addProductMutation.isPending}
-                  onClick={() => addProductMutation.mutate()}
-                >
-                  Simpan Menu & HPP
-                </Button>
-              </CardContent>
-            </Card>
+                  <Button
+                    type="button"
+                    className="w-full"
+                    disabled={!newMenuName.trim() || addProductMutation.isPending}
+                    onClick={() => addProductMutation.mutate()}
+                  >
+                    Simpan Menu &amp; HPP
+                  </Button>
+                </CardContent>
+              </Card>
 
+              <Card>
+                <CardContent className="space-y-3 p-4">
+                  <h2 className="text-sm font-bold">Catat Biaya Iklan &amp; Promosi</h2>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Platform</label>
+                      <select
+                        value={adPlatform}
+                        onChange={(e) => setAdPlatform(e.target.value as AdPlatform)}
+                        className="min-h-[44px] w-full rounded-xl border border-input bg-background px-3 text-sm"
+                      >
+                        <option value="instagram">Instagram Ads</option>
+                        <option value="tiktok">TikTok Ads</option>
+                        <option value="whatsapp">WhatsApp Broadcast</option>
+                        <option value="google">Google Ads</option>
+                        <option value="grab_ads">GrabFood Ads</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Biaya Iklan (Rp)</label>
+                      <Input
+                        type="number"
+                        value={adAmount}
+                        onChange={(e) => setAdAmount(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Omzet Terkait (Rp)</label>
+                      <Input
+                        type="number"
+                        value={adRevenue}
+                        onChange={(e) => setAdRevenue(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Pelanggan Baru</label>
+                      <Input
+                        type="number"
+                        value={adCustomers}
+                        onChange={(e) => setAdCustomers(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="w-full"
+                    disabled={addAdMutation.isPending}
+                    onClick={() => addAdMutation.mutate()}
+                  >
+                    Simpan Data Iklan
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Inline HPP & Price Editor for Existing Catalog */}
             <Card>
               <CardContent className="space-y-3 p-4">
-                <h2 className="text-sm font-bold">Catat Biaya Iklan & Promosi</h2>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold">Platform</label>
-                    <select
-                      value={adPlatform}
-                      onChange={(e) => setAdPlatform(e.target.value as AdPlatform)}
-                      className="min-h-[44px] w-full rounded-xl border border-input bg-background px-3 text-sm"
-                    >
-                      <option value="instagram">Instagram Ads</option>
-                      <option value="tiktok">TikTok Ads</option>
-                      <option value="whatsapp">WhatsApp Broadcast</option>
-                      <option value="google">Google Ads</option>
-                      <option value="grab_ads">GrabFood Ads</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold">Biaya Iklan (Rp)</label>
-                    <Input
-                      type="number"
-                      value={adAmount}
-                      onChange={(e) => setAdAmount(e.target.value)}
-                    />
-                  </div>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold">Kelola Harga &amp; HPP Menu Aktif</h2>
+                  <Badge variant="muted">{products.length} Menu</Badge>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold">Omzet Terkait (Rp)</label>
-                    <Input
-                      type="number"
-                      value={adRevenue}
-                      onChange={(e) => setAdRevenue(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold">Pelanggan Baru</label>
-                    <Input
-                      type="number"
-                      value={adCustomers}
-                      onChange={(e) => setAdCustomers(e.target.value)}
-                    />
-                  </div>
+                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                  {products.slice(0, 8).map((prod) => {
+                    const draft = editingHppMap[prod.id] ?? {
+                      price: String(prod.price),
+                      hpp: String(prod.hpp),
+                    };
+                    const margin = calculateProductMarginPct(Number(draft.price), Number(draft.hpp));
+                    return (
+                      <div
+                        key={prod.id}
+                        className="space-y-2 rounded-2xl border border-border/80 bg-muted/30 p-3 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate font-bold text-foreground">{prod.name}</span>
+                          <Badge variant={margin < 30 ? 'danger' : 'success'}>
+                            Margin {margin}%
+                          </Badge>
+                        </div>
+                        <div className="grid grid-cols-3 items-end gap-2">
+                          <div>
+                            <span className="mb-1 block text-[10px] text-muted-foreground">
+                              Harga
+                            </span>
+                            <Input
+                              type="number"
+                              value={draft.price}
+                              onChange={(e) =>
+                                setEditingHppMap((m) => ({
+                                  ...m,
+                                  [prod.id]: { ...draft, price: e.target.value },
+                                }))
+                              }
+                              className="min-h-[36px] px-2 text-xs"
+                            />
+                          </div>
+                          <div>
+                            <span className="mb-1 block text-[10px] text-muted-foreground">HPP</span>
+                            <Input
+                              type="number"
+                              value={draft.hpp}
+                              onChange={(e) =>
+                                setEditingHppMap((m) => ({
+                                  ...m,
+                                  [prod.id]: { ...draft, hpp: e.target.value },
+                                }))
+                              }
+                              className="min-h-[36px] px-2 text-xs"
+                            />
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={updateProductMutation.isPending}
+                            onClick={() =>
+                              updateProductMutation.mutate({
+                                productId: prod.id,
+                                price: Number(draft.price),
+                                hpp: Number(draft.hpp),
+                              })
+                            }
+                          >
+                            Simpan
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-full"
-                  disabled={addAdMutation.isPending}
-                  onClick={() => addAdMutation.mutate()}
-                >
-                  Simpan Data Iklan
-                </Button>
               </CardContent>
             </Card>
           </div>

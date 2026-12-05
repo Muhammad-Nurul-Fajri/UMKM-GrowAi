@@ -358,7 +358,7 @@ function ProfilInner() {
                         className="min-h-[42px] rounded-xl border border-input bg-background px-3 text-xs font-semibold"
                       >
                         <option value="kasir">Kasir</option>
-                        <option value="admin">Admin Gerai</option>
+                        {activeRole === 'owner' && <option value="admin">Admin Gerai</option>}
                       </select>
                       <Button
                         type="button"

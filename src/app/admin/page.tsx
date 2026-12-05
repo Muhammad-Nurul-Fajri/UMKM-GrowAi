@@ -13,6 +13,16 @@ interface AdminMetrics {
   appliedRecommendations: number;
   adoptionRatePct: number;
   avgMarginChangePct: number;
+  planBreakdown: {
+    free: number;
+    premium: number;
+    premium_plus: number;
+  };
+  roleBreakdown: {
+    owner: number;
+    admin: number;
+    kasir: number;
+  };
   recentAuditLogs: Array<{
     id: string;
     action: string;
@@ -62,7 +72,7 @@ export default function AdminPage() {
           </Card>
         ) : m ? (
           <>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Card>
                 <CardContent className="p-4">
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -103,6 +113,48 @@ export default function AdminPage() {
                   <p className="mt-1 text-2xl font-extrabold text-emerald-600">
                     +{m.avgMarginChangePct}%
                   </p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <Card>
+                <CardContent className="space-y-2.5 p-4 text-xs">
+                  <h2 className="text-sm font-extrabold">Distribusi Paket Usaha</h2>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-muted/60 p-2.5">
+                      <p className="text-lg font-extrabold">{m.planBreakdown.free}</p>
+                      <p className="text-muted-foreground">Free</p>
+                    </div>
+                    <div className="rounded-xl bg-emerald-50 p-2.5 dark:bg-emerald-950/40">
+                      <p className="text-lg font-extrabold text-[#0B6B4F]">{m.planBreakdown.premium}</p>
+                      <p className="text-muted-foreground">Premium</p>
+                    </div>
+                    <div className="rounded-xl bg-emerald-100/70 p-2.5 dark:bg-emerald-900/40">
+                      <p className="text-lg font-extrabold text-[#0B6B4F]">{m.planBreakdown.premium_plus}</p>
+                      <p className="text-muted-foreground">Premium+</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-2.5 p-4 text-xs">
+                  <h2 className="text-sm font-extrabold">Distribusi Peran Anggota</h2>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-emerald-50 p-2.5 dark:bg-emerald-950/40">
+                      <p className="text-lg font-extrabold text-[#0B6B4F]">{m.roleBreakdown.owner}</p>
+                      <p className="text-muted-foreground">Owner</p>
+                    </div>
+                    <div className="rounded-xl bg-sky-50 p-2.5 dark:bg-sky-950/40">
+                      <p className="text-lg font-extrabold text-sky-700">{m.roleBreakdown.admin}</p>
+                      <p className="text-muted-foreground">Admin Gerai</p>
+                    </div>
+                    <div className="rounded-xl bg-amber-50 p-2.5 dark:bg-amber-950/40">
+                      <p className="text-lg font-extrabold text-amber-700">{m.roleBreakdown.kasir}</p>
+                      <p className="text-muted-foreground">Kasir</p>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </div>

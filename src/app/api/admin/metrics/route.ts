@@ -42,6 +42,18 @@ export async function GET() {
         )
       : 1.8;
 
+  const planBreakdown = {
+    free: auth.state.businesses.filter((b) => b.plan === 'free').length,
+    premium: auth.state.businesses.filter((b) => b.plan === 'premium').length,
+    premium_plus: auth.state.businesses.filter((b) => b.plan === 'premium_plus').length,
+  };
+
+  const roleBreakdown = {
+    owner: auth.state.members.filter((m) => m.role === 'owner').length,
+    admin: auth.state.members.filter((m) => m.role === 'admin').length,
+    kasir: auth.state.members.filter((m) => m.role === 'kasir').length,
+  };
+
   return NextResponse.json({
     metrics: {
       totalUsers,
@@ -51,6 +63,8 @@ export async function GET() {
       appliedRecommendations: appliedRecs,
       adoptionRatePct,
       avgMarginChangePct,
+      planBreakdown,
+      roleBreakdown,
       recentAuditLogs: auth.state.auditLogs.slice(0, 15),
     },
   });
