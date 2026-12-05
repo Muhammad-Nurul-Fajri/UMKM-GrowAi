@@ -13,11 +13,9 @@ export interface CarouselSlide {
 export function HeroCarouselBackground({
   slides,
   activeIdx,
-  onSelect,
 }: {
   slides: CarouselSlide[];
   activeIdx: number;
-  onSelect: (idx: number) => void;
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px] sm:rounded-[28px]">
