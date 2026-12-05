@@ -9,6 +9,14 @@ Asisten bisnis berbasis AI untuk UMKM kuliner Indonesia (warung makan, kedai kop
 
 ---
 
+## Cuplikan Antarmuka (UI Demo)
+
+![Tampilan Halaman Utama UMKM Grow AI dengan Carousel Latar UMKM dan Ringkasan Diagnosa AI](./public/images/UIDemo/1.png)
+
+*Halaman utama menampilkan carousel foto pelaku UMKM Indonesia, tombol akses instan akun demo, serta pratinjau kartu Diagnosa Kesehatan Bisnis AI (`88/100`).*
+
+---
+
 ## Fitur Utama
 
 1. **Onboarding Cepat & Data Contoh ("Kopi Kenangan Senja")**
