@@ -99,6 +99,10 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
   }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: /keputusan bisnis/i })).toBeVisible();
+    // Verify high-contrast brand logo & title in public header
+    const logoImg = page.locator('header img[alt="Logo UMKM Grow AI"]');
+    await expect(logoImg).toBeVisible();
+    await expect(page.locator('header').locator('text=UMKM Grow AI')).toBeVisible();
 
     // Verify Hero carousel controls work
     await page.click('button[aria-label="Foto UMKM berikutnya"]');
@@ -151,11 +155,20 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     await page.click('button:has-text("Masuk: Kasir")');
     await page.waitForURL('**/ringkasan');
     await expect(page.locator('text=MODE OPERASIONAL KASIR')).toBeVisible();
-    await expect(page.locator('text=Panduan Promo & Bundling Counter')).toBeVisible();
+    await expect(page.locator('text=Transaksi Shift Terakhir')).toBeVisible();
     await page.goto('/input');
     await expect(page.locator('button:has-text("HPP & Iklan")')).toHaveCount(0);
     await page.goto('/analisis');
     await expect(page.locator('text=Analisis Keuangan Khusus Admin Gerai')).toBeVisible();
+    await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST' }));
+
+    // Test Admin Gerai role -> sees HPP & Analisis, but no Paket Harga billing tab
+    await page.goto('/auth');
+    await page.click('button:has-text("Masuk: Admin")');
+    await page.waitForURL('**/ringkasan');
+    await expect(page.locator('text=ADMIN GERAI').first()).toBeVisible();
+    await page.goto('/profil');
+    await expect(page.locator('button:has-text("Paket Harga")')).toHaveCount(0);
     await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST' }));
     await page.goto('/');
 

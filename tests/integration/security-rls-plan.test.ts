@@ -10,9 +10,17 @@ import {
   isAllowedImportFilename,
   validateMappedImportRows,
 } from '@/lib/security/csv';
-import { isPromptSafeAndInScope } from '@/lib/server/ai-advisor';
+import { generateGroundedChatReply, isPromptSafeAndInScope } from '@/lib/server/ai-advisor';
 import { getRoleCapabilities } from '@/lib/security/roles';
-import { DEMO_BUSINESS_ID, DEMO_USER_ID } from '@/lib/seed/demo-data';
+import { computeAnalyticsSnapshot } from '@/lib/analytics/engine';
+import {
+  buildDemoAdSpends,
+  buildDemoBusinesses,
+  buildDemoProducts,
+  buildDemoTransactions,
+  DEMO_BUSINESS_ID,
+  DEMO_USER_ID,
+} from '@/lib/seed/demo-data';
 
 describe('Security, Tenant Isolation (RLS), Plan Gating & CSV Sanitization', () => {
   beforeEach(() => {
@@ -120,5 +128,31 @@ describe('Security, Tenant Isolation (RLS), Plan Gating & CSV Sanitization', () 
 
     const platformAdmin = getRoleCapabilities('owner', 'platform_admin');
     expect(platformAdmin.canViewPlatformAdmin).toBe(true);
+  });
+
+  it('prevents Kasir from querying confidential HPP/margin/profit via AI chat', async () => {
+    const biz = buildDemoBusinesses()[0]!;
+    const products = buildDemoProducts(DEMO_BUSINESS_ID);
+    const txs = buildDemoTransactions(DEMO_BUSINESS_ID, products, new Date('2026-12-05T12:00:00+07:00'), 30);
+    const ads = buildDemoAdSpends(DEMO_BUSINESS_ID);
+    const snap = computeAnalyticsSnapshot({ business: biz, products, transactions: txs, adSpends: ads });
+
+    const kasirBlocked = await generateGroundedChatReply(
+      'Menu apa yang margin dan profitnya paling tinggi?',
+      biz,
+      snap,
+      [],
+      'kasir'
+    );
+    expect(kasirBlocked.mode).toBe('refusal');
+
+    const kasirAllowed = await generateGroundedChatReply(
+      'Kapan jam paling ramai?',
+      biz,
+      snap,
+      [],
+      'kasir'
+    );
+    expect(kasirAllowed.mode).toBe('deterministic_fallback');
   });
 });
