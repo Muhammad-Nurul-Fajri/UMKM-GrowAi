@@ -17,12 +17,12 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     // 2. Complete 3-step onboarding wizard with demo data
     await page.waitForURL('**/onboarding');
     await page.fill('#bizName', 'Warung Kopi Sari');
-    await page.click('button:has-text("Lanjut")');
+    await page.getByRole('button', { name: /Lanjut/i }).click();
 
     await page.fill('#bizCity', 'Yogyakarta');
-    await page.click('button:has-text("Lanjut")');
+    await page.getByRole('button', { name: /Lanjut/i }).click();
 
-    await page.click('button:has-text("Buka Dashboard")');
+    await page.getByRole('button', { name: /Buka Dashboard/i }).click();
     await page.waitForURL('**/ringkasan');
 
     // 3. Verify populated dashboard & no horizontal overflow at 390px
