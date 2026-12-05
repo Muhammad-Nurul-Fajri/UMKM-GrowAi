@@ -11,6 +11,7 @@ import {
   LogOut,
   Moon,
   Plug,
+  Shield,
   ShieldCheck,
   Sun,
   Trash2,
@@ -60,12 +61,21 @@ function ProfilInner() {
     user,
     activeBusiness,
     activeRole,
+    roleCaps,
     refreshSession,
     darkMode,
     toggleDarkMode,
     showToast,
   } = useApp();
   const queryClient = useQueryClient();
+
+  React.useEffect(() => {
+    if (activeRole === 'kasir' && tab !== 'profil') {
+      setTab('profil');
+    } else if (!roleCaps.canManageBilling && tab === 'paket') {
+      setTab('profil');
+    }
+  }, [activeRole, roleCaps.canManageBilling, tab]);
 
   const [bizName, setBizName] = React.useState(activeBusiness?.name ?? '');
   const [bizCity, setBizCity] = React.useState(activeBusiness?.city ?? '');
@@ -212,135 +222,178 @@ function ProfilInner() {
           </Button>
         </div>
 
-        {/* Tabs */}
-        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1">
-          {[
-            { id: 'profil', label: 'Profil & Tim' },
-            { id: 'paket', label: 'Paket Harga' },
-            { id: 'integrasi', label: 'Integrasi POS' },
-          ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id as ProfilTab)}
-              className={`min-h-[40px] rounded-xl text-xs font-bold ${
-                tab === item.id ? 'bg-card text-[#0B6B4F] shadow-sm' : 'text-muted-foreground'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        {/* Role Capability Banner */}
+        <Card className="border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/30">
+          <CardContent className="flex items-start justify-between gap-3 p-3.5 text-xs">
+            <div>
+              <p className="font-bold text-foreground">{roleCaps.label}</p>
+              <p className="mt-0.5 text-muted-foreground">{roleCaps.summary}</p>
+            </div>
+            <Badge variant={roleCaps.badgeVariant} className="shrink-0">
+              {roleCaps.shortLabel}
+            </Badge>
+          </CardContent>
+        </Card>
+
+        {roleCaps.canViewPlatformAdmin && (
+          <Link href="/admin">
+            <Card className="transition-colors hover:bg-muted/40">
+              <CardContent className="flex items-center justify-between p-3.5 text-xs">
+                <span className="flex items-center gap-2 font-bold text-[#0B6B4F]">
+                  <Shield className="h-4 w-4" />
+                  Buka Panel Admin Metrik Platform
+                </span>
+                <Badge variant="success">Admin</Badge>
+              </CardContent>
+            </Card>
+          </Link>
+        )}
+
+        {/* Tabs (Hidden for Kasir; Paket tab reserved for Owner) */}
+        {activeRole !== 'kasir' && (
+          <div
+            className={`grid gap-1 rounded-2xl bg-muted p-1 ${
+              roleCaps.canManageBilling ? 'grid-cols-3' : 'grid-cols-2'
+            }`}
+          >
+            {[
+              { id: 'profil', label: 'Profil & Tim', allowed: true },
+              { id: 'paket', label: 'Paket Harga', allowed: roleCaps.canManageBilling },
+              { id: 'integrasi', label: 'Integrasi POS', allowed: true },
+            ]
+              .filter((item) => item.allowed)
+              .map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id as ProfilTab)}
+                  className={`min-h-[40px] rounded-xl text-xs font-bold ${
+                    tab === item.id ? 'bg-card text-[#0B6B4F] shadow-sm' : 'text-muted-foreground'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+          </div>
+        )}
 
         {tab === 'profil' && (
           <div className="space-y-4">
-            <Card>
-              <CardContent className="space-y-3 p-4">
-                <h2 className="text-sm font-extrabold">Pengaturan Gerai</h2>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold">Nama Gerai</label>
-                  <Input value={bizName} onChange={(e) => setBizName(e.target.value)} />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold">Kota</label>
-                  <Input value={bizCity} onChange={(e) => setBizCity(e.target.value)} />
-                </div>
-                <label className="flex items-center justify-between rounded-xl border border-border p-3 text-xs font-semibold">
-                  <span>Status Operasional Gerai (Toko Buka)</span>
-                  <input
-                    type="checkbox"
-                    checked={isOpen}
-                    onChange={(e) => setIsOpen(e.target.checked)}
-                    className="h-5 w-5 accent-[#0B6B4F]"
-                  />
-                </label>
-                <Button
-                  type="button"
-                  className="w-full"
-                  disabled={updateBizMutation.isPending}
-                  onClick={() => updateBizMutation.mutate()}
-                >
-                  Simpan Perubahan
-                </Button>
-              </CardContent>
-            </Card>
+            {activeRole !== 'kasir' && (
+              <Card>
+                <CardContent className="space-y-3 p-4">
+                  <h2 className="text-sm font-extrabold">Pengaturan Gerai</h2>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold">Nama Gerai</label>
+                    <Input value={bizName} onChange={(e) => setBizName(e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold">Kota</label>
+                    <Input value={bizCity} onChange={(e) => setBizCity(e.target.value)} />
+                  </div>
+                  <label className="flex items-center justify-between rounded-xl border border-border p-3 text-xs font-semibold">
+                    <span>Status Operasional Gerai (Toko Buka)</span>
+                    <input
+                      type="checkbox"
+                      checked={isOpen}
+                      onChange={(e) => setIsOpen(e.target.checked)}
+                      className="h-5 w-5 accent-[#0B6B4F]"
+                    />
+                  </label>
+                  <Button
+                    type="button"
+                    className="w-full"
+                    disabled={updateBizMutation.isPending}
+                    onClick={() => updateBizMutation.mutate()}
+                  >
+                    Simpan Perubahan
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
 
-            {/* Team members */}
-            <Card>
-              <CardContent className="space-y-3 p-4">
-                <h2 className="flex items-center gap-2 text-sm font-extrabold">
-                  <Users className="h-4 w-4 text-[#0B6B4F]" />
-                  Tim & Kasir
-                </h2>
-                <div className="space-y-2">
-                  {(membersQuery.data?.members ?? []).map((m) => (
-                    <div
-                      key={m.id}
-                      className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2 text-xs"
-                    >
-                      <div>
-                        <p className="font-bold">{m.name}</p>
-                        <p className="text-muted-foreground">{m.email}</p>
+            {/* Team members (Owner & Admin Gerai only) */}
+            {roleCaps.canManageTeam && (
+              <Card>
+                <CardContent className="space-y-3 p-4">
+                  <h2 className="flex items-center gap-2 text-sm font-extrabold">
+                    <Users className="h-4 w-4 text-[#0B6B4F]" />
+                    Tim & Kasir
+                  </h2>
+                  <div className="space-y-2">
+                    {(membersQuery.data?.members ?? []).map((m) => (
+                      <div
+                        key={m.id}
+                        className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2 text-xs"
+                      >
+                        <div>
+                          <p className="font-bold">{m.name}</p>
+                          <p className="text-muted-foreground">{m.email}</p>
+                        </div>
+                        <Badge variant="default" className="uppercase">
+                          {m.role}
+                        </Badge>
                       </div>
-                      <Badge variant="default" className="uppercase">
-                        {m.role}
-                      </Badge>
+                    ))}
+                  </div>
+
+                  <div className="space-y-2 border-t border-border pt-3">
+                    <p className="text-xs font-bold">Tambah Anggota (Paket Premium+)</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input
+                        placeholder="Nama kasir"
+                        value={inviteName}
+                        onChange={(e) => setInviteName(e.target.value)}
+                      />
+                      <Input
+                        placeholder="Email kasir"
+                        value={inviteEmail}
+                        onChange={(e) => setInviteEmail(e.target.value)}
+                      />
                     </div>
-                  ))}
-                </div>
-
-                <div className="space-y-2 border-t border-border pt-3">
-                  <p className="text-xs font-bold">Tambah Anggota (Paket Premium+)</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input
-                      placeholder="Nama kasir"
-                      value={inviteName}
-                      onChange={(e) => setInviteName(e.target.value)}
-                    />
-                    <Input
-                      placeholder="Email kasir"
-                      value={inviteEmail}
-                      onChange={(e) => setInviteEmail(e.target.value)}
-                    />
+                    <div className="flex gap-2">
+                      <select
+                        value={inviteRole}
+                        onChange={(e) => setInviteRole(e.target.value as 'kasir' | 'admin')}
+                        className="min-h-[42px] rounded-xl border border-input bg-background px-3 text-xs font-semibold"
+                      >
+                        <option value="kasir">Kasir</option>
+                        <option value="admin">Admin Gerai</option>
+                      </select>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="flex-1"
+                        disabled={!inviteName || !inviteEmail || inviteMutation.isPending}
+                        onClick={() => inviteMutation.mutate()}
+                      >
+                        <UserPlus className="h-4 w-4" />
+                        Tambah
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <select
-                      value={inviteRole}
-                      onChange={(e) => setInviteRole(e.target.value as 'kasir' | 'admin')}
-                      className="min-h-[42px] rounded-xl border border-input bg-background px-3 text-xs font-semibold"
-                    >
-                      <option value="kasir">Kasir</option>
-                      <option value="admin">Admin Gerai</option>
-                    </select>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="flex-1"
-                      disabled={!inviteName || !inviteEmail || inviteMutation.isPending}
-                      onClick={() => inviteMutation.mutate()}
-                    >
-                      <UserPlus className="h-4 w-4" />
-                      Tambah
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
 
-            {/* UU PDP Privacy & Account actions */}
+            {/* UU PDP Privacy & Account actions (Export/Delete strictly Owner-only) */}
             <Card>
               <CardContent className="space-y-3 p-4">
                 <h2 className="flex items-center gap-2 text-sm font-extrabold">
                   <ShieldCheck className="h-4 w-4 text-[#0B6B4F]" />
-                  Privasi & Keamanan Data (UU PDP)
+                  {roleCaps.canExportDeleteBusiness
+                    ? 'Privasi & Keamanan Data (UU PDP)'
+                    : 'Keamanan Sesi Akun'}
                 </h2>
                 <div className="flex flex-col gap-2">
-                  <a href="/api/account/export" className="w-full">
-                    <Button type="button" variant="outline" className="w-full justify-start">
-                      <Download className="h-4 w-4" />
-                      Ekspor Semua Data Usaha (JSON)
-                    </Button>
-                  </a>
+                  {roleCaps.canExportDeleteBusiness && (
+                    <a href="/api/account/export" className="w-full">
+                      <Button type="button" variant="outline" className="w-full justify-start">
+                        <Download className="h-4 w-4" />
+                        Ekspor Semua Data Usaha (JSON)
+                      </Button>
+                    </a>
+                  )}
                   <Button
                     type="button"
                     variant="outline"
@@ -350,15 +403,17 @@ function ProfilInner() {
                     <LogOut className="h-4 w-4" />
                     Keluar dari Akun
                   </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    onClick={handleDeleteAccount}
-                    className="w-full justify-start"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    Hapus Akun & Data Permanen
-                  </Button>
+                  {roleCaps.canExportDeleteBusiness && (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      onClick={handleDeleteAccount}
+                      className="w-full justify-start"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Hapus Akun &amp; Data Permanen
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

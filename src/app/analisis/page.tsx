@@ -23,18 +23,18 @@ import type { AnalyticsSnapshot } from '@/types/domain';
 type RangePreset = '1' | '7' | '30' | 'custom';
 
 export default function AnalisisPage() {
-  const { activeBusiness } = useApp();
+  const { activeBusiness, roleCaps } = useApp();
   const [range, setRange] = React.useState<RangePreset>('30');
   const [customStart, setCustomStart] = React.useState('2026-11-05');
   const [customEnd, setCustomEnd] = React.useState('2026-12-05');
 
   const queryUrl = React.useMemo(() => {
-    if (!activeBusiness) return '';
+    if (!activeBusiness || !roleCaps.canViewFinancialMargins) return '';
     if (range === 'custom') {
       return `/api/analytics?businessId=${activeBusiness.id}&start=${customStart}&end=${customEnd}`;
     }
     return `/api/analytics?businessId=${activeBusiness.id}&days=${range}`;
-  }, [activeBusiness, range, customStart, customEnd]);
+  }, [activeBusiness, roleCaps.canViewFinancialMargins, range, customStart, customEnd]);
 
   const analyticsQuery = useQuery({
     queryKey: ['analytics-detail', queryUrl],
@@ -84,6 +84,25 @@ export default function AnalisisPage() {
 
   return (
     <AppShell>
+      {!roleCaps.canViewFinancialMargins ? (
+        <Card>
+          <CardContent className="space-y-3 p-6 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+              <Lock className="h-6 w-6" />
+            </div>
+            <h1 className="text-base font-extrabold">
+              Analisis Keuangan Khusus Admin Gerai &amp; Pemilik
+            </h1>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Peran Kasir hanya memiliki akses ke pencatatan penjualan, ringkasan shift, promo aktif,
+              dan Tanya AI. Data margin HPP serta ROAS iklan dijaga untuk Admin Gerai dan Pemilik.
+            </p>
+            <Link href="/input" className="inline-block">
+              <Button>Kembali ke Input Kasir</Button>
+            </Link>
+          </CardContent>
+        </Card>
+      ) : (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -380,6 +399,7 @@ export default function AnalisisPage() {
           </>
         )}
       </div>
+      )}
     </AppShell>
   );
 }

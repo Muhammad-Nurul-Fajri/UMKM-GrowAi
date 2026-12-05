@@ -146,6 +146,17 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth
     );
     expect(authOverflow).toBe(false);
+
+    // Test Kasir role login -> tailored shift view (no HPP tab, no billing, financial margins masked)
+    await page.click('button:has-text("Masuk: Kasir")');
+    await page.waitForURL('**/ringkasan');
+    await expect(page.locator('text=MODE OPERASIONAL KASIR')).toBeVisible();
+    await expect(page.locator('text=Panduan Promo & Bundling Counter')).toBeVisible();
+    await page.goto('/input');
+    await expect(page.locator('button:has-text("HPP & Iklan")')).toHaveCount(0);
+    await page.goto('/analisis');
+    await expect(page.locator('text=Analisis Keuangan Khusus Admin Gerai')).toBeVisible();
+    await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST' }));
     await page.goto('/');
 
     for (const width of [360, 430, 768, 1024, 1440]) {
