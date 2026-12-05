@@ -40,10 +40,11 @@ const SevenDayChart = dynamic(
 );
 
 export default function RingkasanPage() {
-  const { user, activeBusiness, activeRole, roleCaps, showToast } = useApp();
+  const { user, businesses, activeBusiness, activeRole, roleCaps, setActiveBusinessId, showToast } = useApp();
   const queryClient = useQueryClient();
   const [scoreSheetOpen, setScoreSheetOpen] = React.useState(false);
   const isKasir = activeRole === 'kasir';
+  const isAdminGerai = activeRole === 'admin';
 
   const analyticsQuery = useQuery({
     queryKey: ['analytics', activeBusiness?.id, 30],
@@ -69,11 +70,28 @@ export default function RingkasanPage() {
     queryKey: ['shift-transactions', activeBusiness?.id],
     enabled: Boolean(activeBusiness?.id) && isKasir,
     queryFn: async () => {
-      const res = await fetch(`/api/transactions?businessId=${activeBusiness!.id}&limit=5`);
+      const res = await fetch(`/api/transactions?businessId=${activeBusiness!.id}&limit=25`);
       if (!res.ok) return { transactions: [] as Transaction[] };
       return (await res.json()) as { transactions: Transaction[] };
     },
   });
+
+  const drawerTotals = React.useMemo(() => {
+    const txs = shiftTxQuery.data?.transactions ?? [];
+    const grouped: Record<string, { count: number; total: number }> = {
+      qris: { count: 0, total: 0 },
+      tunai: { count: 0, total: 0 },
+      ewallet: { count: 0, total: 0 },
+      transfer: { count: 0, total: 0 },
+    };
+    for (const tx of txs) {
+      const bucket = grouped[tx.paymentMethod] ?? { count: 0, total: 0 };
+      bucket.count += 1;
+      bucket.total += tx.total;
+      grouped[tx.paymentMethod] = bucket;
+    }
+    return grouped;
+  }, [shiftTxQuery.data]);
 
   const applyMutation = useMutation({
     mutationFn: async (recommendationId: string) => {
@@ -356,8 +374,38 @@ export default function RingkasanPage() {
           )}
 
           {isKasir && (
-            <div className="lg:col-span-6">
-              <Card className="h-full">
+            <div className="space-y-4 lg:col-span-6">
+              <Card>
+                <CardContent className="space-y-3 p-4">
+                  <h2 className="flex items-center gap-2 text-sm font-extrabold">
+                    <Wallet className="h-4 w-4 text-[#0B6B4F]" />
+                    Rekonsiliasi Laci Shift (25 Transaksi Terakhir)
+                  </h2>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    {[
+                      { id: 'qris', label: 'QRIS' },
+                      { id: 'tunai', label: 'Tunai (Laci)' },
+                      { id: 'ewallet', label: 'E-Wallet' },
+                      { id: 'transfer', label: 'Transfer' },
+                    ].map((pm) => {
+                      const info = drawerTotals[pm.id] ?? { count: 0, total: 0 };
+                      return (
+                        <div key={pm.id} className="rounded-xl border border-border/70 bg-muted/40 p-2.5">
+                          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                            <span>{pm.label}</span>
+                            <span>{info.count} struk</span>
+                          </div>
+                          <p className="mt-1 font-extrabold text-foreground">
+                            {formatIDR(info.total)}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
                 <CardContent className="space-y-3 p-4">
                   <div className="flex items-center justify-between">
                     <h2 className="flex items-center gap-2 text-sm font-extrabold">
@@ -372,7 +420,7 @@ export default function RingkasanPage() {
                     <p className="text-xs text-muted-foreground">Belum ada transaksi shift tercatat.</p>
                   ) : (
                     <div className="space-y-2">
-                      {(shiftTxQuery.data?.transactions ?? []).map((tx) => (
+                      {(shiftTxQuery.data?.transactions ?? []).slice(0, 5).map((tx) => (
                         <div
                           key={tx.id}
                           className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/30 px-3 py-2 text-xs"
@@ -543,6 +591,93 @@ export default function RingkasanPage() {
         </div>
 
         {/* Role-specific Bottom Action Cards */}
+        {isAdminGerai && (
+          <Card className="border-sky-200 bg-sky-50/50 dark:border-sky-900 dark:bg-sky-950/30">
+            <CardContent className="space-y-3 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-extrabold text-foreground">
+                    Meja Kerja Operasional Admin Gerai
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Kendalikan harga menu, bahan HPP, jam operasional, &amp; rekrut kasir gerai.
+                  </p>
+                </div>
+                <Badge variant="info">ADMIN GERAI</Badge>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <Link href="/input?tab=hpp">
+                  <Button type="button" variant="outline" size="sm" className="w-full justify-start">
+                    <Calculator className="h-4 w-4 text-sky-700" />
+                    Kelola Menu &amp; HPP
+                  </Button>
+                </Link>
+                <Link href="/input?tab=csv">
+                  <Button type="button" variant="outline" size="sm" className="w-full justify-start">
+                    <Receipt className="h-4 w-4 text-sky-700" />
+                    Impor CSV Kasir
+                  </Button>
+                </Link>
+                <Link href="/profil">
+                  <Button type="button" variant="outline" size="sm" className="w-full justify-start">
+                    <Users className="h-4 w-4 text-sky-700" />
+                    Jam Buka &amp; Tim Kasir
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {activeRole === 'owner' && businesses.length > 1 && (
+          <Card className="border-emerald-200/80 bg-card">
+            <CardContent className="space-y-3 p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-extrabold text-foreground">
+                    Ringkasan Multi-Outlet Pemilik ({businesses.length} Gerai)
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Berpindah cepat antar cabang untuk membandingkan performa.
+                  </p>
+                </div>
+                <Badge variant="success">OWNER</Badge>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {businesses.map((biz) => {
+                  const isCurrent = biz.id === activeBusiness?.id;
+                  return (
+                    <button
+                      key={biz.id}
+                      type="button"
+                      onClick={() => setActiveBusinessId(biz.id)}
+                      className={`flex items-center justify-between rounded-2xl border p-3 text-left transition-colors ${
+                        isCurrent
+                          ? 'border-[#0B6B4F] bg-emerald-50/70 dark:bg-emerald-950/40'
+                          : 'border-border hover:bg-muted/50'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-foreground">{biz.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {biz.city} • {biz.openHour}–{biz.closeHour}
+                        </p>
+                      </div>
+                      <Badge variant={isCurrent ? 'success' : 'muted'}>
+                        {biz.plan === 'premium_plus'
+                          ? 'Premium+'
+                          : biz.plan === 'premium'
+                            ? 'Premium'
+                            : 'Free'}
+                      </Badge>
+                    </button>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {roleCaps.canViewPlatformAdmin && (
           <Link href="/admin">
             <Card className="border-emerald-200 bg-emerald-50/50 transition-colors hover:bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30">
@@ -554,7 +689,7 @@ export default function RingkasanPage() {
                   <div>
                     <p className="text-sm font-bold text-foreground">Panel Admin Platform</p>
                     <p className="text-xs text-muted-foreground">
-                      Pantau pengguna aktif mingguan, adopsi AI, &amp; log audit keamanan.
+                      Pantau seluruh gerai terdaftar, pengguna aktif, adopsi AI, &amp; log audit keamanan.
                     </p>
                   </div>
                 </div>

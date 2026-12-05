@@ -79,12 +79,16 @@ function ProfilInner() {
 
   const [bizName, setBizName] = React.useState(activeBusiness?.name ?? '');
   const [bizCity, setBizCity] = React.useState(activeBusiness?.city ?? '');
+  const [openHour, setOpenHour] = React.useState(activeBusiness?.openHour ?? '07:00');
+  const [closeHour, setCloseHour] = React.useState(activeBusiness?.closeHour ?? '21:00');
   const [isOpen, setIsOpen] = React.useState(activeBusiness?.isOpen ?? true);
 
   React.useEffect(() => {
     if (activeBusiness) {
       setBizName(activeBusiness.name);
       setBizCity(activeBusiness.city);
+      setOpenHour(activeBusiness.openHour);
+      setCloseHour(activeBusiness.closeHour);
       setIsOpen(activeBusiness.isOpen);
     }
   }, [activeBusiness]);
@@ -98,7 +102,7 @@ function ProfilInner() {
 
   const membersQuery = useQuery({
     queryKey: ['members', activeBusiness?.id],
-    enabled: Boolean(activeBusiness?.id),
+    enabled: Boolean(activeBusiness?.id) && roleCaps.canManageTeam,
     queryFn: async () => {
       const res = await fetch(`/api/members?businessId=${activeBusiness!.id}`);
       if (!res.ok) return { members: [] as BusinessMember[] };
@@ -108,18 +112,30 @@ function ProfilInner() {
 
   const updateBizMutation = useMutation({
     mutationFn: async () => {
+      const payload = roleCaps.canEditStoreIdentity
+        ? {
+            businessId: activeBusiness!.id,
+            name: bizName,
+            city: bizCity,
+            openHour,
+            closeHour,
+            isOpen,
+          }
+        : {
+            businessId: activeBusiness!.id,
+            openHour,
+            closeHour,
+            isOpen,
+          };
+
       const res = await fetch('/api/businesses', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId: activeBusiness!.id,
-          name: bizName,
-          city: bizCity,
-          isOpen,
-        }),
+        body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error('Gagal menyimpan profil usaha');
-      return res.json();
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? 'Gagal menyimpan profil usaha');
+      return data;
     },
     onSuccess: async () => {
       await refreshSession();
@@ -279,17 +295,84 @@ function ProfilInner() {
 
         {tab === 'profil' && (
           <div className="space-y-4">
+            {activeRole === 'kasir' && (
+              <Card className="border-amber-200 bg-amber-50/40 dark:border-amber-900 dark:bg-amber-950/20">
+                <CardContent className="space-y-2.5 p-4 text-xs">
+                  <h2 className="text-sm font-extrabold text-foreground">
+                    Hak Akses Peran Kasir
+                  </h2>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="rounded-xl bg-card p-3">
+                      <p className="font-bold text-[#0B6B4F]">Tersedia untuk Shift Anda</p>
+                      <ul className="mt-1 space-y-1 text-muted-foreground">
+                        <li>• Input transaksi kasir &amp; tutup hari (mode offline siap)</li>
+                        <li>• Rekonsiliasi laci shift QRIS vs Tunai</li>
+                        <li>• Panduan promo counter &amp; Tanya AI jam ramai</li>
+                      </ul>
+                    </div>
+                    <div className="rounded-xl bg-card p-3">
+                      <p className="font-bold text-amber-800 dark:text-amber-300">
+                        Dibatasi untuk Keamanan Keuangan
+                      </p>
+                      <ul className="mt-1 space-y-1 text-muted-foreground">
+                        <li>• Biaya HPP, margin keuntungan, &amp; ROAS iklan</li>
+                        <li>• Pengaturan profil gerai, tim, &amp; paket langganan</li>
+                        <li>• Ekspor atau penghapusan data usaha</li>
+                      </ul>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {activeRole !== 'kasir' && (
               <Card>
                 <CardContent className="space-y-3 p-4">
-                  <h2 className="text-sm font-extrabold">Pengaturan Gerai</h2>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold">Nama Gerai</label>
-                    <Input value={bizName} onChange={(e) => setBizName(e.target.value)} />
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-extrabold">
+                      {roleCaps.canEditStoreIdentity
+                        ? 'Identitas & Operasional Gerai'
+                        : 'Jadwal & Status Operasional Gerai'}
+                    </h2>
+                    {!roleCaps.canEditStoreIdentity && (
+                      <Badge variant="info">Nama &amp; Kota: Khusus Owner</Badge>
+                    )}
                   </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold">Kota</label>
-                    <Input value={bizCity} onChange={(e) => setBizCity(e.target.value)} />
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Nama Gerai</label>
+                      <Input
+                        value={bizName}
+                        onChange={(e) => setBizName(e.target.value)}
+                        disabled={!roleCaps.canEditStoreIdentity}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Kota</label>
+                      <Input
+                        value={bizCity}
+                        onChange={(e) => setBizCity(e.target.value)}
+                        disabled={!roleCaps.canEditStoreIdentity}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Jam Buka</label>
+                      <Input
+                        type="time"
+                        value={openHour}
+                        onChange={(e) => setOpenHour(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold">Jam Tutup</label>
+                      <Input
+                        type="time"
+                        value={closeHour}
+                        onChange={(e) => setCloseHour(e.target.value)}
+                      />
+                    </div>
                   </div>
                   <label className="flex items-center justify-between rounded-xl border border-border p-3 text-xs font-semibold">
                     <span>Status Operasional Gerai (Toko Buka)</span>
@@ -306,7 +389,9 @@ function ProfilInner() {
                     disabled={updateBizMutation.isPending}
                     onClick={() => updateBizMutation.mutate()}
                   >
-                    Simpan Perubahan
+                    {roleCaps.canEditStoreIdentity
+                      ? 'Simpan Profil Usaha'
+                      : 'Simpan Jadwal Operasional'}
                   </Button>
                 </CardContent>
               </Card>

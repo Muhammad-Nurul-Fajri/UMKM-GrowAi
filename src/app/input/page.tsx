@@ -448,6 +448,34 @@ function InputDataInner() {
         {activeTab === 'kasir' && (
           <Card>
             <CardContent className="space-y-4 p-4">
+              {products.length > 0 && (
+                <div>
+                  <span className="mb-1.5 block text-xs font-bold uppercase text-muted-foreground">
+                    Menu Favorit Cepat (1-Ketuk)
+                  </span>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {products.slice(0, 4).map((p) => {
+                      const active = p.id === selectedProdId;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setSelectedProdId(p.id)}
+                          className={`rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
+                            active
+                              ? 'border-[#0B6B4F] bg-emerald-50 text-[#0B6B4F] dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : 'border-border bg-muted/40 hover:bg-muted'
+                          }`}
+                        >
+                          <p className="truncate font-bold">{p.name}</p>
+                          <p className="text-[11px] opacity-80">{formatIDR(p.price)}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="mb-1.5 block text-xs font-bold uppercase text-muted-foreground">
                   Cari Menu

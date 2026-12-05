@@ -30,6 +30,7 @@ const DEMO_ROLES: Array<{
   outlet: string;
   planLabel: string;
   desc: string;
+  highlights: string[];
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   {
@@ -38,9 +39,14 @@ const DEMO_ROLES: Array<{
     badgeVariant: 'success',
     name: 'Mas Arya',
     email: 'arya@kopisenja.id',
-    outlet: 'Kopi Kenangan Senja',
+    outlet: 'Kopi Kenangan Senja (2 Outlet)',
     planLabel: 'Premium+',
-    desc: 'Akses penuh: kelola gerai, paket harga, tim, simulasi AI, & metrik admin.',
+    desc: 'Kendali penuh bisnis, multi-outlet, paket harga, & pengawasan metrik platform.',
+    highlights: [
+      'Multi-outlet switcher & ekspor/hapus UU PDP',
+      'Upgrade paket billing & undang Admin/Kasir',
+      'Panel Admin Platform: direktori gerai & audit',
+    ],
     icon: Crown,
   },
   {
@@ -51,7 +57,12 @@ const DEMO_ROLES: Array<{
     email: 'budi.admin@kopisenja.id',
     outlet: 'Kopi Kenangan Senja',
     planLabel: 'Premium+',
-    desc: 'Kelola menu/HPP, impor CSV, terapkan rekomendasi, & simulasi tanpa billing.',
+    desc: 'Fokus operasional gerai: kelola menu, HPP, jadwal buka, impor CSV, & analisis margin.',
+    highlights: [
+      'Ubah harga jual, HPP bahan, & impor CSV kasir',
+      'Terapkan rekomendasi AI & simulasi dampak',
+      'Nama gerai, paket billing, & hapus data terkunci',
+    ],
     icon: UserCog,
   },
   {
@@ -62,7 +73,12 @@ const DEMO_ROLES: Array<{
     email: 'rina.kasir@kopisenja.id',
     outlet: 'Kopi Kenangan Senja',
     planLabel: 'Premium+',
-    desc: 'Fokus input kasir cepat, tutup hari, lihat ringkasan, & Tanya AI.',
+    desc: 'Mode counter cepat: input transaksi, rekonsiliasi laci QRIS/tunai, & promo counter.',
+    highlights: [
+      'Menu favorit 1-ketuk & rekonsiliasi laci shift',
+      'Promo counter baca-saja & Tanya AI jam ramai',
+      'HPP, margin profit, ROAS, & CSV tersembunyi aman',
+    ],
     icon: Receipt,
   },
   {
@@ -73,7 +89,12 @@ const DEMO_ROLES: Array<{
     email: 'sari.free@warungsari.id',
     outlet: 'Warung Sari Rasa',
     planLabel: 'Free (Gratis)',
-    desc: 'Uji fitur dasar & verifikasi pembatasan server-side fitur Premium/Premium+.',
+    desc: 'Pemilik paket dasar untuk uji pembatasan fitur Premium & upgrade mandiri.',
+    highlights: [
+      'Akses dashboard ringkasan & 1 saran aksi dasar',
+      'Kelola profil gerai, tim kasir, & input manual',
+      'Chat AI, ROAS iklan, & simulasi terkunci server',
+    ],
     icon: Shield,
   },
 ];
@@ -368,6 +389,15 @@ function AuthFormInner() {
                         <p className="text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
                           {item.desc}
                         </p>
+
+                        <ul className="space-y-1 text-[10px] leading-snug text-foreground/85 sm:text-[11px]">
+                          {item.highlights.map((h) => (
+                            <li key={h} className="flex items-start gap-1">
+                              <span className="mt-0.5 text-[#0B6B4F]">•</span>
+                              <span>{h}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
 
                       <Button
