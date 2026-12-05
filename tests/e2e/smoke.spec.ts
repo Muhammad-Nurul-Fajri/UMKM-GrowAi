@@ -98,7 +98,7 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     page,
   }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /keputusan bisnis/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /keputusan bisnis/i })).toBeVisible();
     await expect(page.locator('text=Bagaimana UMKM Growth AI Bekerja?')).toBeVisible();
     await page.click('button:has-text("Rumus Analitik")');
     await expect(page.locator('text=Margin Kotor Produk')).toBeVisible();
