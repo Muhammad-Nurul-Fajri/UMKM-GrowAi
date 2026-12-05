@@ -139,11 +139,23 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     await page.click('button:has-text("Bagaimana jika internet di warung sedang lambat atau mati?")');
     await expect(page.locator('text=otomatis disinkronkan saat koneksi kembali')).toBeVisible();
 
+    // Verify Desktop Fixed Navbar remains pinned on public page (1280x800)
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const pubHeaderTopBefore = await page
+      .locator('header')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    const pubHeaderTopAfter = await page
+      .locator('header')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    expect(pubHeaderTopAfter).toBe(pubHeaderTopBefore);
+    await page.evaluate(() => window.scrollTo(0, 0));
+
     // Verify all 4 demo role cards on /auth
     await page.goto('/auth');
     await expect(page.locator('text=Akun Demo Semua Peran')).toBeVisible();
     await expect(page.locator('text=Owner + Admin Platform')).toBeVisible();
-    await expect(page.locator('text=Admin Gerai')).toBeVisible();
+    await expect(page.locator('text=Admin Gerai').first()).toBeVisible();
     await expect(page.locator('text=Rina Barista')).toBeVisible();
     await expect(page.locator('text=Owner Paket Free')).toBeVisible();
     const authOverflow = await page.evaluate(
@@ -151,24 +163,39 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     );
     expect(authOverflow).toBe(false);
 
-    // Test Kasir role login -> tailored shift view (no HPP tab, no billing, financial margins masked)
+    // Test Kasir role login -> tailored shift view (drawer reconciliation, masked recs, no HPP tab)
     await page.click('button:has-text("Masuk: Kasir")');
     await page.waitForURL('**/ringkasan');
     await expect(page.locator('text=MODE OPERASIONAL KASIR')).toBeVisible();
+    await expect(page.locator('text=Rekonsiliasi Laci Shift')).toBeVisible();
     await expect(page.locator('text=Transaksi Shift Terakhir')).toBeVisible();
     await page.goto('/input');
+    await expect(page.locator('text=Menu Favorit Cepat')).toBeVisible();
     await expect(page.locator('button:has-text("HPP & Iklan")')).toHaveCount(0);
     await page.goto('/analisis');
     await expect(page.locator('text=Analisis Keuangan Khusus Admin Gerai')).toBeVisible();
     await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST' }));
 
-    // Test Admin Gerai role -> sees HPP & Analisis, but no Paket Harga billing tab
+    // Test Admin Gerai role -> sees HPP workbench, locked store name/city on /profil, 403 on store rename API
     await page.goto('/auth');
     await page.click('button:has-text("Masuk: Admin")');
     await page.waitForURL('**/ringkasan');
     await expect(page.locator('header').locator('text=ADMIN GERAI')).toBeVisible();
+    await expect(page.locator('text=Meja Kerja Operasional Admin Gerai')).toBeVisible();
+    const adminRenameBlocked = await page.evaluate(async () => {
+      const s = await fetch('/api/auth/session');
+      const d = (await s.json()) as { businesses: Array<{ id: string }> };
+      const res = await fetch('/api/businesses', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ businessId: d.businesses[0]?.id, name: 'Ubah Paksa' }),
+      });
+      return res.status;
+    });
+    expect(adminRenameBlocked).toBe(403);
     await page.goto('/profil');
     await expect(page.locator('button:has-text("Paket Harga")')).toHaveCount(0);
+    await expect(page.locator('text=Khusus Owner')).toBeVisible();
     await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST' }));
     await page.goto('/');
 
@@ -180,10 +207,35 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
       expect(hasOverflow).toBe(false);
     }
 
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.click('button:has-text("Coba Demo: Kopi Kenangan Senja")');
     await page.waitForURL('**/ringkasan');
     await expect(page.getByRole('heading', { name: 'Kopi Kenangan Senja' })).toBeVisible();
+    await expect(page.locator('text=Ringkasan Multi-Outlet Pemilik')).toBeVisible();
+
+    // Verify Fixed Desktop Sidebar & Fixed Top Header do NOT scroll with the page
+    const appHeaderTopBefore = await page
+      .locator('header')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const sidebarTopBefore = await page
+      .locator('aside')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    const appHeaderTopAfter = await page
+      .locator('header')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const sidebarTopAfter = await page
+      .locator('aside')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    expect(appHeaderTopBefore).toBe(0);
+    expect(appHeaderTopAfter).toBe(0);
+    expect(sidebarTopBefore).toBe(0);
+    expect(sidebarTopAfter).toBe(0);
+
+    // Verify Platform Admin Portal directory & users table
+    await page.goto('/admin');
+    await expect(page.locator('text=Direktori Gerai Terdaftar')).toBeVisible();
+    await expect(page.locator('text=Akun Pengguna Terdaftar')).toBeVisible();
 
     for (const width of [360, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });

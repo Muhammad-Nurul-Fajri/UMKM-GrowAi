@@ -116,11 +116,16 @@ describe('Security, Tenant Isolation (RLS), Plan Gating & CSV Sanitization', () 
     expect(adminGerai.canViewFinancialMargins).toBe(true);
     expect(adminGerai.canManageProductsHpp).toBe(true);
     expect(adminGerai.canApplyRecommendations).toBe(true);
+    expect(adminGerai.canManageOperationalHours).toBe(true);
+    expect(adminGerai.canEditStoreIdentity).toBe(false);
+    expect(adminGerai.canInviteAdmin).toBe(false);
     expect(adminGerai.canManageBilling).toBe(false);
     expect(adminGerai.canExportDeleteBusiness).toBe(false);
     expect(adminGerai.canViewPlatformAdmin).toBe(false);
 
     const owner = getRoleCapabilities('owner', 'user');
+    expect(owner.canEditStoreIdentity).toBe(true);
+    expect(owner.canInviteAdmin).toBe(true);
     expect(owner.canManageBilling).toBe(true);
     expect(owner.canCreateOutlet).toBe(true);
     expect(owner.canExportDeleteBusiness).toBe(true);
