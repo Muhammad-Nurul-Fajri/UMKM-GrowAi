@@ -14,7 +14,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run start -- -p 3000 -H 127.0.0.1',
     url: 'http://127.0.0.1:3000',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120000,
   },
   projects: [
@@ -24,6 +24,9 @@ export default defineConfig({
         ...devices['Pixel 5'],
         channel: process.env.CI ? undefined : 'chrome',
         viewport: { width: 390, height: 844 },
+        launchOptions: {
+          args: ['--disable-gpu', '--disable-dev-shm-usage'],
+        },
       },
     },
   ],
