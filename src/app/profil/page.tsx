@@ -59,6 +59,7 @@ function ProfilInner() {
   const {
     user,
     activeBusiness,
+    activeRole,
     refreshSession,
     darkMode,
     toggleDarkMode,
@@ -196,7 +197,13 @@ function ProfilInner() {
           <div>
             <h1 className="text-xl font-extrabold">Profil & Paket Usaha</h1>
             <p className="text-xs text-muted-foreground">
-              {user?.email} • Peran Pemilik
+              {user?.email} • Peran{' '}
+              {activeRole === 'kasir'
+                ? 'Kasir'
+                : activeRole === 'admin'
+                  ? 'Admin Gerai'
+                  : 'Pemilik (Owner)'}
+              {user?.role === 'platform_admin' ? ' • Admin Platform' : ''}
             </p>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={toggleDarkMode}>

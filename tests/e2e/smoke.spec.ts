@@ -135,6 +135,19 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     await page.click('button:has-text("Bagaimana jika internet di warung sedang lambat atau mati?")');
     await expect(page.locator('text=otomatis disinkronkan saat koneksi kembali')).toBeVisible();
 
+    // Verify all 4 demo role cards on /auth
+    await page.goto('/auth');
+    await expect(page.locator('text=Akun Demo Semua Peran')).toBeVisible();
+    await expect(page.locator('text=Owner + Admin Platform')).toBeVisible();
+    await expect(page.locator('text=Admin Gerai')).toBeVisible();
+    await expect(page.locator('text=Rina Barista')).toBeVisible();
+    await expect(page.locator('text=Owner Paket Free')).toBeVisible();
+    const authOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+    );
+    expect(authOverflow).toBe(false);
+    await page.goto('/');
+
     for (const width of [360, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const hasOverflow = await page.evaluate(
