@@ -21,8 +21,12 @@ function createRng(seed: number) {
 }
 
 export const DEMO_USER_ID = '11111111-1111-4111-8111-111111111111';
+export const DEMO_ADMIN_USER_ID = '11111111-2222-4111-8111-111111111112';
+export const DEMO_KASIR_USER_ID = '11111111-3333-4111-8111-111111111113';
+export const DEMO_FREE_USER_ID = '11111111-4444-4111-8111-111111111114';
 export const DEMO_BUSINESS_ID = '22222222-2222-4222-8222-222222222222';
 export const DEMO_SECOND_BUSINESS_ID = '33333333-3333-4333-8333-333333333333';
+export const DEMO_FREE_BUSINESS_ID = '55555555-5555-4555-8555-555555555555';
 
 export function buildDemoProfile(): UserProfile {
   return {
@@ -35,6 +39,42 @@ export function buildDemoProfile(): UserProfile {
     consentAcceptedAt: '2026-09-01T08:00:00.000Z',
     createdAt: '2026-09-01T08:00:00.000Z',
   };
+}
+
+export function buildDemoRoleProfiles(): UserProfile[] {
+  return [
+    buildDemoProfile(),
+    {
+      id: DEMO_ADMIN_USER_ID,
+      email: 'budi.admin@kopisenja.id',
+      fullName: 'Budi (Admin Gerai)',
+      phone: '+6281234567891',
+      role: 'user',
+      locale: 'id',
+      consentAcceptedAt: '2026-09-05T08:00:00.000Z',
+      createdAt: '2026-09-05T08:00:00.000Z',
+    },
+    {
+      id: DEMO_KASIR_USER_ID,
+      email: 'rina.kasir@kopisenja.id',
+      fullName: 'Rina Barista',
+      phone: '+6281234567892',
+      role: 'user',
+      locale: 'id',
+      consentAcceptedAt: '2026-09-10T08:00:00.000Z',
+      createdAt: '2026-09-10T08:00:00.000Z',
+    },
+    {
+      id: DEMO_FREE_USER_ID,
+      email: 'sari.free@warungsari.id',
+      fullName: 'Ibu Sari',
+      phone: '+6281234567893',
+      role: 'user',
+      locale: 'id',
+      consentAcceptedAt: '2026-10-01T08:00:00.000Z',
+      createdAt: '2026-10-01T08:00:00.000Z',
+    },
+  ];
 }
 
 export function buildDemoBusinesses(): Business[] {
@@ -67,6 +107,20 @@ export function buildDemoBusinesses(): Business[] {
       createdAt: '2026-10-15T08:00:00.000Z',
       updatedAt: '2026-12-05T06:00:00.000Z',
     },
+    {
+      id: DEMO_FREE_BUSINESS_ID,
+      ownerId: DEMO_FREE_USER_ID,
+      name: 'Warung Sari Rasa',
+      type: 'warung',
+      city: 'Yogyakarta',
+      openHour: '08:00',
+      closeHour: '20:00',
+      plan: 'free',
+      isOpen: true,
+      lowMarginThreshold: 30,
+      createdAt: '2026-10-01T08:00:00.000Z',
+      updatedAt: '2026-12-05T06:00:00.000Z',
+    },
   ];
 }
 
@@ -83,13 +137,34 @@ export function buildDemoMembers(): BusinessMember[] {
       createdAt: '2026-09-01T08:00:00.000Z',
     },
     {
+      id: '44444444-3333-4444-8444-333333333333',
+      businessId: DEMO_BUSINESS_ID,
+      userId: DEMO_ADMIN_USER_ID,
+      name: 'Budi (Admin Gerai)',
+      email: 'budi.admin@kopisenja.id',
+      role: 'admin',
+      status: 'aktif',
+      createdAt: '2026-09-05T08:00:00.000Z',
+    },
+    {
       id: '44444444-2222-4444-8444-222222222222',
       businessId: DEMO_BUSINESS_ID,
+      userId: DEMO_KASIR_USER_ID,
       name: 'Rina Barista',
       email: 'rina.kasir@kopisenja.id',
       role: 'kasir',
       status: 'aktif',
       createdAt: '2026-09-10T08:00:00.000Z',
+    },
+    {
+      id: '44444444-4444-4444-8444-444444444444',
+      businessId: DEMO_FREE_BUSINESS_ID,
+      userId: DEMO_FREE_USER_ID,
+      name: 'Ibu Sari',
+      email: 'sari.free@warungsari.id',
+      role: 'owner',
+      status: 'aktif',
+      createdAt: '2026-10-01T08:00:00.000Z',
     },
   ];
 }

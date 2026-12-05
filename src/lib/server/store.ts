@@ -22,10 +22,11 @@ import {
   buildDemoInitialChat,
   buildDemoMembers,
   buildDemoProducts,
-  buildDemoProfile,
+  buildDemoRoleProfiles,
   buildDemoTransactions,
   buildDemoWeeklyDigest,
   DEMO_BUSINESS_ID,
+  DEMO_FREE_BUSINESS_ID,
   DEMO_SECOND_BUSINESS_ID,
   DEMO_USER_ID,
 } from '@/lib/seed/demo-data';
@@ -56,20 +57,21 @@ const STORE_PATH = path.join(DATA_DIR, 'store.json');
 let memoryStore: LocalDatabaseState | null = null;
 
 function createInitialSeededState(): LocalDatabaseState {
-  const demoProfile = buildDemoProfile();
-  const demoUser: StoredUser = {
-    ...demoProfile,
+  const demoUsers: StoredUser[] = buildDemoRoleProfiles().map((profile) => ({
+    ...profile,
     passwordHash: hashPassword('KopiSenja2026!'),
-  };
+  }));
 
   const businesses = buildDemoBusinesses();
   const members = buildDemoMembers();
 
   const products1 = buildDemoProducts(DEMO_BUSINESS_ID);
   const products2 = buildDemoProducts(DEMO_SECOND_BUSINESS_ID);
+  const products3 = buildDemoProducts(DEMO_FREE_BUSINESS_ID);
 
   const tx1 = buildDemoTransactions(DEMO_BUSINESS_ID, products1, new Date('2026-12-05T12:00:00+07:00'), 90);
   const tx2 = buildDemoTransactions(DEMO_SECOND_BUSINESS_ID, products2, new Date('2026-12-05T12:00:00+07:00'), 45);
+  const tx3 = buildDemoTransactions(DEMO_FREE_BUSINESS_ID, products3, new Date('2026-12-05T12:00:00+07:00'), 30);
 
   const ads1 = buildDemoAdSpends(DEMO_BUSINESS_ID);
   const ads2 = buildDemoAdSpends(DEMO_SECOND_BUSINESS_ID);
@@ -90,19 +92,30 @@ function createInitialSeededState(): LocalDatabaseState {
   });
   const recs2 = generateDeterministicRecommendations(businesses[1]!, products2, tx2, ads2, snap2);
 
+  const snap3 = computeAnalyticsSnapshot({
+    business: businesses[2]!,
+    products: products3,
+    transactions: tx3,
+    adSpends: [],
+  });
+  const recs3 = generateDeterministicRecommendations(businesses[2]!, products3, tx3, [], snap3);
+
   return {
-    users: [demoUser],
+    users: demoUsers,
     businesses,
     members,
-    products: [...products1, ...products2],
-    transactions: [...tx1, ...tx2],
+    products: [...products1, ...products2, ...products3],
+    transactions: [...tx1, ...tx2, ...tx3],
     adSpends: [...ads1, ...ads2],
-    recommendations: [...recs1, ...recs2],
+    recommendations: [...recs1, ...recs2, ...recs3],
     weeklyDigests: [
       buildDemoWeeklyDigest(DEMO_BUSINESS_ID),
       buildDemoWeeklyDigest(DEMO_SECOND_BUSINESS_ID),
     ],
-    chatMessages: [...buildDemoInitialChat(DEMO_BUSINESS_ID), ...buildDemoInitialChat(DEMO_SECOND_BUSINESS_ID)],
+    chatMessages: [
+      ...buildDemoInitialChat(DEMO_BUSINESS_ID),
+      ...buildDemoInitialChat(DEMO_SECOND_BUSINESS_ID),
+    ],
     importJobs: [],
     auditLogs: [
       {
@@ -117,12 +130,51 @@ function createInitialSeededState(): LocalDatabaseState {
   };
 }
 
+function ensureDemoRolesBackfilled(state: LocalDatabaseState): boolean {
+  let changed = false;
+  const demoProfiles = buildDemoRoleProfiles();
+  for (const profile of demoProfiles) {
+    if (!state.users.some((u) => u.email === profile.email)) {
+      state.users.push({
+        ...profile,
+        passwordHash: hashPassword('KopiSenja2026!'),
+      });
+      changed = true;
+    }
+  }
+  const demoBizList = buildDemoBusinesses();
+  for (const biz of demoBizList) {
+    if (!state.businesses.some((b) => b.id === biz.id)) {
+      state.businesses.push(biz);
+      seedBusinessWithDemoData(state, biz);
+      changed = true;
+    }
+  }
+  const demoMembers = buildDemoMembers();
+  for (const mem of demoMembers) {
+    const existing = state.members.find(
+      (m) => m.businessId === mem.businessId && m.email === mem.email
+    );
+    if (!existing) {
+      state.members.push(mem);
+      changed = true;
+    } else if (!existing.userId && mem.userId) {
+      existing.userId = mem.userId;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 export function readStore(): LocalDatabaseState {
   if (memoryStore) return memoryStore;
   try {
     if (fs.existsSync(STORE_PATH)) {
       const raw = fs.readFileSync(STORE_PATH, 'utf8');
       memoryStore = JSON.parse(raw) as LocalDatabaseState;
+      if (ensureDemoRolesBackfilled(memoryStore)) {
+        persistStore(memoryStore);
+      }
       return memoryStore;
     }
   } catch {

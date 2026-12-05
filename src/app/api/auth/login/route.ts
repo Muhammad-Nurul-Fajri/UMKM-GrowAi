@@ -24,14 +24,27 @@ export async function POST(req: Request) {
 
   const state = readStore();
 
-  // Optional 1-click demo login for evaluator / demo mode
+  // Optional 1-click demo login per role for evaluator / demo mode
   if (body.demo === true) {
-    const demoUser = state.users.find((u) => u.email === 'arya@kopisenja.id');
+    const demoEmails: Record<string, string> = {
+      owner: 'arya@kopisenja.id',
+      admin: 'budi.admin@kopisenja.id',
+      kasir: 'rina.kasir@kopisenja.id',
+      free_owner: 'sari.free@warungsari.id',
+    };
+    const requestedRole = typeof body.demoRole === 'string' ? body.demoRole : 'owner';
+    const targetEmail = demoEmails[requestedRole] ?? demoEmails.owner!;
+    const demoUser = state.users.find((u) => u.email === targetEmail);
     if (!demoUser) {
       return NextResponse.json({ error: 'Akun demo tidak tersedia.' }, { status: 404 });
     }
     await setSessionCookie(demoUser.id, demoUser.email);
-    appendAuditLog(state, demoUser.id, 'DEMO_LOGIN', 'Masuk menggunakan akun demo Kopi Kenangan Senja');
+    appendAuditLog(
+      state,
+      demoUser.id,
+      'DEMO_LOGIN',
+      `Masuk menggunakan akun demo (${requestedRole}: ${demoUser.email})`
+    );
     persistStore(state);
     return NextResponse.json({
       user: {
