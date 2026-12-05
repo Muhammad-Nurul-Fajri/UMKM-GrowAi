@@ -100,6 +100,17 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: /keputusan bisnis/i })).toBeVisible();
 
+    // Verify Hero carousel controls work
+    await page.click('button[aria-label="Foto UMKM berikutnya"]');
+    await expect(page.locator('text=Pencatatan Margin & Pengemasan Harian')).toBeVisible();
+
+    // Verify 2 cards per row on mobile (390px) in #galeri-umkm
+    const galleryBoxes = await page.locator('#galeri-umkm .grid > div').evaluateAll((els) =>
+      els.slice(0, 2).map((el) => el.getBoundingClientRect().top)
+    );
+    expect(galleryBoxes.length).toBe(2);
+    expect(Math.abs((galleryBoxes[0] ?? 0) - (galleryBoxes[1] ?? 999))).toBeLessThan(8);
+
     // Scroll through gallery & sections to trigger scroll animations and verify MSME images load
     await page.locator('#galeri-umkm').scrollIntoViewIfNeeded();
     await expect(page.locator('text=Mendampingi Pelaku Usaha Kuliner Naik Kelas')).toBeVisible();
@@ -116,9 +127,9 @@ test.describe('UMKM Growth AI End-to-End Flow', () => {
     await expect(page.locator('text=Bagaimana UMKM Growth AI Bekerja?')).toBeVisible();
     await page.locator('#spesifikasi').scrollIntoViewIfNeeded();
     await page.click('button:has-text("Rumus Analitik")');
-    await expect(page.locator('text=Margin Kotor Produk')).toBeVisible();
+    await expect(page.locator('text=(Harga - HPP) / Harga')).toBeVisible();
     await page.click('button:has-text("Keamanan & UU PDP")');
-    await expect(page.locator('text=Kontrol Keamanan Aplikasi')).toBeVisible();
+    await expect(page.locator('text=Kontrol Keamanan')).toBeVisible();
 
     for (const width of [360, 430, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
