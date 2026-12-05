@@ -25,12 +25,27 @@ export async function GET(req: Request) {
     : null;
 
   // Free plan receives 1 basic operational recommendation; deep strategy recommendations require Premium
-  const visibleRecs = deepUnlocked ? allRecs : allRecs.slice(0, 1);
+  const rawVisible = deepUnlocked ? allRecs : allRecs.slice(0, 1);
+
+  // Kasir role receives counter-execution instructions only (profit/margin numbers masked server-side)
+  const visibleRecs =
+    ctx.role === 'kasir'
+      ? rawVisible.map((r) => ({
+          ...r,
+          badgeText: 'Promo Counter',
+          impactLabel: 'Tawarkan di Kasir',
+          impactMin: 0,
+          impactMax: 0,
+          reason:
+            'Paket & promo aktif yang disiapkan oleh pengelola gerai untuk ditawarkan kepada pelanggan.',
+          measuredResult: undefined,
+        }))
+      : rawVisible;
 
   return NextResponse.json({
     recommendations: visibleRecs,
     totalAvailableCount: allRecs.length,
-    deepUnlocked,
+    deepUnlocked: ctx.role !== 'kasir' && deepUnlocked,
     digestUnlocked,
     weeklyDigest: digest,
   });

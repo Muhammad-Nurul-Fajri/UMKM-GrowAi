@@ -54,6 +54,26 @@ export async function GET() {
     kasir: auth.state.members.filter((m) => m.role === 'kasir').length,
   };
 
+  const businessesDirectory = auth.state.businesses.map((b) => ({
+    id: b.id,
+    name: b.name,
+    type: b.type,
+    city: b.city,
+    plan: b.plan,
+    isOpen: b.isOpen,
+    productCount: auth.state!.products.filter((p) => p.businessId === b.id && p.active).length,
+    txCount: auth.state!.transactions.filter((t) => t.businessId === b.id).length,
+    memberCount: auth.state!.members.filter((m) => m.businessId === b.id).length,
+  }));
+
+  const usersDirectory = auth.state.users.map((u) => ({
+    id: u.id,
+    fullName: u.fullName,
+    email: u.email,
+    role: u.role,
+    createdAt: u.createdAt,
+  }));
+
   return NextResponse.json({
     metrics: {
       totalUsers,
@@ -65,6 +85,8 @@ export async function GET() {
       avgMarginChangePct,
       planBreakdown,
       roleBreakdown,
+      businessesDirectory,
+      usersDirectory,
       recentAuditLogs: auth.state.auditLogs.slice(0, 15),
     },
   });

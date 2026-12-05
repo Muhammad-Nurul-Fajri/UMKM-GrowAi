@@ -334,77 +334,80 @@ export default function PublicLandingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* WordPress-style Top Announcement / Utility Bar */}
-      <div className="bg-[#042F24] px-3 py-1.5 text-[11px] text-emerald-100 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2">
-          <p className="truncate font-medium">
-            Penasihat Bisnis AI untuk UMKM Kuliner Indonesia • Mode Offline Siap Pakai (PWA)
-          </p>
-          <div className="hidden shrink-0 items-center gap-4 sm:flex">
-            <a href="#spesifikasi" className="hover:text-white hover:underline">
-              Spesifikasi Sistem
-            </a>
-            <a href="#faq" className="hover:text-white hover:underline">
-              Tanya Jawab (FAQ)
-            </a>
+    <div className="min-h-screen bg-background pt-[92px] text-foreground sm:pt-[96px]">
+      {/* Fixed Top Navigation Wrapper (stays anchored during scroll on desktop, tablet, and mobile) */}
+      <div className="fixed inset-x-0 top-0 z-40">
+        {/* WordPress-style Top Announcement / Utility Bar */}
+        <div className="bg-[#042F24] px-3 py-1.5 text-[11px] text-emerald-100 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2">
+            <p className="truncate font-medium">
+              Penasihat Bisnis AI untuk UMKM Kuliner Indonesia • Mode Offline Siap Pakai (PWA)
+            </p>
+            <div className="hidden shrink-0 items-center gap-4 sm:flex">
+              <a href="#spesifikasi" className="hover:text-white hover:underline">
+                Spesifikasi Sistem
+              </a>
+              <a href="#faq" className="hover:text-white hover:underline">
+                Tanya Jawab (FAQ)
+              </a>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Sticky Main Header (High-Contrast Surface for Logo & Website Title) */}
-      <header className="sticky top-0 z-30 border-b border-border bg-white/95 shadow-sm backdrop-blur-md dark:bg-card/95">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
-          <Link href="/" className="min-w-0">
-            <BrandLogo size="md" subtitle="Penasihat Bisnis Kuliner" />
-          </Link>
+        {/* Fixed Main Header (High-Contrast Surface for Logo & Website Title) */}
+        <header className="border-b border-border bg-white/95 shadow-sm backdrop-blur-md dark:bg-card/95">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
+            <Link href="/" className="min-w-0">
+              <BrandLogo size="md" subtitle="Penasihat Bisnis Kuliner" />
+            </Link>
 
-          <nav
-            aria-label="Navigasi utama halaman publik"
-            className="hidden items-center gap-5 text-sm font-semibold text-muted-foreground lg:flex"
-          >
-            <a href="#tentang" className="hover:text-foreground">
-              Tentang
-            </a>
-            <a href="#galeri-umkm" className="hover:text-foreground">
-              Potret UMKM
-            </a>
-            <a href="#cara-kerja" className="hover:text-foreground">
-              Cara Kerja
-            </a>
-            <a href="#modul-sistem" className="hover:text-foreground">
-              Fitur
-            </a>
-            <a href="#paket-harga" className="hover:text-foreground">
-              Paket
-            </a>
-            <a href="#faq" className="hover:text-foreground">
-              FAQ
-            </a>
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={toggleDarkMode}
-              aria-label={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background hover:bg-muted sm:h-10 sm:w-10"
+            <nav
+              aria-label="Navigasi utama halaman publik"
+              className="hidden items-center gap-5 text-sm font-semibold text-muted-foreground lg:flex"
             >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-            <Link href="/auth?mode=login" className="hidden sm:inline-flex">
-              <Button type="button" variant="outline" size="sm">
-                Masuk
-              </Button>
-            </Link>
-            <Link href="/auth?mode=register">
-              <Button type="button" size="sm" className="px-3 text-xs sm:px-4 sm:text-sm">
-                Daftar Gratis
-              </Button>
-            </Link>
+              <a href="#tentang" className="transition-colors hover:text-[#0B6B4F] dark:hover:text-emerald-300">
+                Tentang
+              </a>
+              <a href="#galeri-umkm" className="transition-colors hover:text-[#0B6B4F] dark:hover:text-emerald-300">
+                Potret UMKM
+              </a>
+              <a href="#cara-kerja" className="transition-colors hover:text-[#0B6B4F] dark:hover:text-emerald-300">
+                Cara Kerja
+              </a>
+              <a href="#modul-sistem" className="transition-colors hover:text-[#0B6B4F] dark:hover:text-emerald-300">
+                Fitur
+              </a>
+              <a href="#paket-harga" className="transition-colors hover:text-[#0B6B4F] dark:hover:text-emerald-300">
+                Paket
+              </a>
+              <a href="#faq" className="transition-colors hover:text-[#0B6B4F] dark:hover:text-emerald-300">
+                FAQ
+              </a>
+            </nav>
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={toggleDarkMode}
+                aria-label={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background hover:bg-muted sm:h-10 sm:w-10"
+              >
+                {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+              <Link href="/auth?mode=login" className="hidden sm:inline-flex">
+                <Button type="button" variant="outline" size="sm">
+                  Masuk
+                </Button>
+              </Link>
+              <Link href="/auth?mode=register">
+                <Button type="button" size="sm" className="px-3 text-xs sm:px-4 sm:text-sm">
+                  Daftar Gratis
+                </Button>
+              </Link>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
       {/* Full-Bleed WordPress-Style Hero Section with MSME Photo Carousel Background */}
       <section

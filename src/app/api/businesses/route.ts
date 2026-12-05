@@ -108,6 +108,23 @@ export async function PATCH(req: Request) {
   const ctx = await requireBusinessContext(parsed.data.businessId, ['owner', 'admin']);
   if (ctx.error || !ctx.business || !ctx.state || !ctx.user) return ctx.error!;
 
+  const ownerOnlyRequested =
+    parsed.data.name !== undefined ||
+    parsed.data.city !== undefined ||
+    parsed.data.lowMarginThreshold !== undefined ||
+    parsed.data.seedDemoData !== undefined;
+
+  if (ctx.role !== 'owner' && ownerOnlyRequested) {
+    return NextResponse.json(
+      {
+        error:
+          'Hanya Pemilik Usaha (Owner) yang dapat mengubah nama legal gerai, kota, atau batas margin.',
+        code: 'ROLE_FORBIDDEN',
+      },
+      { status: 403 }
+    );
+  }
+
   if (parsed.data.name !== undefined) ctx.business.name = parsed.data.name;
   if (parsed.data.city !== undefined) ctx.business.city = parsed.data.city;
   if (parsed.data.openHour !== undefined) ctx.business.openHour = parsed.data.openHour;

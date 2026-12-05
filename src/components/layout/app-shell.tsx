@@ -6,15 +6,19 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   BarChart3,
   Bell,
+  Calculator,
   ChevronDown,
+  Crown,
   Home,
   Lightbulb,
   MessageCircle,
+  Moon,
   PlusCircle,
   Receipt,
   Settings,
   Shield,
   Store,
+  Sun,
   User,
   WifiOff,
 } from 'lucide-react';
@@ -36,9 +40,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     isLoadingSession,
     isOffline,
     queuedCount,
+    darkMode,
+    toggleDarkMode,
   } = useApp();
 
-  const navTabs = React.useMemo(() => {
+  // Mobile 4-tab bar strictly mirrors top-level tasks per role
+  const mobileNavTabs = React.useMemo(() => {
     if (activeRole === 'kasir') {
       return [
         { href: '/ringkasan', label: 'Shift Saya', icon: Home },
@@ -53,11 +60,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       { href: '/analisis', label: 'Analisis', icon: BarChart3 },
       {
         href: '/profil',
-        label: roleCaps.canManageBilling ? 'Profil/Paket' : 'Profil Gerai',
+        label: roleCaps.canManageBilling ? 'Profil/Paket' : 'Gerai & Tim',
         icon: User,
       },
     ];
   }, [activeRole, roleCaps.canManageBilling]);
+
+  const desktopPrimaryTabs = React.useMemo(() => {
+    if (activeRole === 'kasir') {
+      return [
+        { href: '/ringkasan', label: 'Shift & Laci Kasir', icon: Home },
+        { href: '/input', label: 'Kasir & Tutup Hari', icon: Receipt },
+        { href: '/rekomendasi', label: 'Promo Counter', icon: Lightbulb },
+        { href: '/tanya-ai', label: 'Tanya AI Shift', icon: MessageCircle },
+      ];
+    }
+    if (activeRole === 'admin') {
+      return [
+        { href: '/ringkasan', label: 'Ringkasan Gerai', icon: Home },
+        { href: '/input', label: 'Menu, HPP & CSV', icon: Calculator },
+        { href: '/rekomendasi', label: 'Rekomendasi AI', icon: Lightbulb },
+        { href: '/analisis', label: 'Analisis Margin', icon: BarChart3 },
+        { href: '/tanya-ai', label: 'Tanya AI', icon: MessageCircle },
+      ];
+    }
+    return [
+      { href: '/ringkasan', label: 'Ringkasan Bisnis', icon: Home },
+      { href: '/rekomendasi', label: 'Rekomendasi AI', icon: Lightbulb },
+      { href: '/analisis', label: 'Analisis Mendalam', icon: BarChart3 },
+      { href: '/input', label: 'Input, HPP & CSV', icon: PlusCircle },
+      { href: '/tanya-ai', label: 'Tanya AI', icon: MessageCircle },
+    ];
+  }, [activeRole]);
 
   const [storeMenuOpen, setStoreMenuOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
@@ -85,16 +119,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const hasOfflineBanner = isOffline || queuedCount > 0;
+
   return (
-    <div className="min-h-screen bg-background text-foreground lg:flex">
-      {/* Desktop Sidebar (>=1024px) */}
-      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-border lg:bg-white lg:p-4 dark:lg:bg-card">
-        <Link href="/ringkasan" className="mb-6 block px-1">
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Truly Fixed Desktop Left Sidebar (>=1024px) */}
+      <aside
+        aria-label="Sidebar navigasi desktop"
+        className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-64 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-border lg:bg-white lg:p-4 dark:lg:bg-card"
+      >
+        <Link href="/ringkasan" className="mb-5 block px-1">
           <BrandLogo size="md" subtitle="Penasihat Bisnis Kuliner" />
         </Link>
 
         <nav aria-label="Menu utama desktop" className="flex-1 space-y-1.5">
-          {navTabs.map((tab) => {
+          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            {activeRole === 'kasir'
+              ? 'Operasional Kasir'
+              : activeRole === 'admin'
+                ? 'Operasional Gerai'
+                : 'Workspace Pemilik'}
+          </p>
+
+          {desktopPrimaryTabs.map((tab) => {
             const Icon = tab.icon;
             const active = pathname === tab.href;
             return (
@@ -107,7 +154,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-5 w-5 shrink-0" />
                 <span>{tab.label}</span>
               </Link>
             );
@@ -115,43 +162,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="my-4 border-t border-border pt-4">
             <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Alat Cepat
+              {roleCaps.canManageBilling ? 'Tata Kelola & Paket' : 'Pengaturan'}
             </p>
-            {activeRole !== 'kasir' && (
-              <Link
-                href="/input"
-                className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${
-                  pathname === '/input'
-                    ? 'bg-emerald-50 text-[#0B6B4F] dark:bg-emerald-950/60 dark:text-emerald-300'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                }`}
-              >
-                <PlusCircle className="h-5 w-5" />
-                <span>Input Data & CSV</span>
-              </Link>
-            )}
             <Link
-              href="/tanya-ai"
-              className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${
-                pathname === '/tanya-ai'
+              href="/profil"
+              className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                pathname === '/profil'
                   ? 'bg-emerald-50 text-[#0B6B4F] dark:bg-emerald-950/60 dark:text-emerald-300'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               }`}
             >
-              <MessageCircle className="h-5 w-5" />
-              <span>Tanya AI</span>
+              <User className="h-5 w-5 shrink-0" />
+              <span>
+                {activeRole === 'kasir'
+                  ? 'Akun & Hak Akses'
+                  : roleCaps.canManageBilling
+                    ? 'Profil, Tim & Paket'
+                    : 'Jadwal & Tim Kasir'}
+              </span>
             </Link>
+
+            {roleCaps.canManageBilling && (
+              <Link
+                href="/profil?tab=paket"
+                className="flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Crown className="h-5 w-5 shrink-0 text-amber-600" />
+                <span>Langganan &amp; Billing</span>
+              </Link>
+            )}
+
             {roleCaps.canViewPlatformAdmin && (
               <Link
                 href="/admin"
-                className={`flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold ${
+                className={`mt-1 flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
                   pathname === '/admin'
                     ? 'bg-emerald-50 text-[#0B6B4F] dark:bg-emerald-950/60 dark:text-emerald-300'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
-                <Shield className="h-5 w-5" />
-                <span>Admin Metrik</span>
+                <Shield className="h-5 w-5 shrink-0 text-[#0B6B4F] dark:text-emerald-300" />
+                <span>Admin Platform</span>
               </Link>
             )}
           </div>
@@ -170,17 +221,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   : 'Free'}
             </span>
           </div>
+          <p className="truncate text-xs font-bold text-foreground">{user.fullName}</p>
           <p className="text-[11px] text-muted-foreground">
             {activeBusiness.city} • {activeBusiness.openHour}–{activeBusiness.closeHour}
           </p>
         </div>
       </aside>
 
-      {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Sticky Top Bar (High-Contrast Brand + Store Switcher) */}
-        <header className="sticky top-0 z-30 border-b border-border/80 bg-white/95 backdrop-blur-md dark:bg-card/95">
-          <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3 sm:px-6">
+      {/* Main Column offset by fixed 64 (256px) desktop sidebar */}
+      <div className="flex min-h-screen min-w-0 flex-col lg:pl-64">
+        {/* Truly Fixed Top Navigation Bar (never scrolls on desktop, tablet, or mobile) */}
+        <header className="fixed inset-x-0 top-0 z-30 border-b border-border/80 bg-white/95 shadow-sm backdrop-blur-md dark:bg-card/95 lg:left-64">
+          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
             <div className="relative flex min-w-0 items-center gap-2">
               <Link href="/ringkasan" className="lg:hidden">
                 <BrandLogo size="sm" showTitle={false} />
@@ -241,7 +293,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
 
-            <div className="flex items-center gap-1">
+            {/* Desktop Quick Nav Shortcuts + Utility Actions inside Fixed Top Bar */}
+            <div className="flex items-center gap-1 sm:gap-2">
+              <div className="hidden items-center gap-1.5 md:flex">
+                {activeRole === 'kasir' ? (
+                  <Link
+                    href="/input"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-50 px-3 text-xs font-bold text-[#0B6B4F] hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  >
+                    <Receipt className="h-3.5 w-3.5" />
+                    Input Kasir
+                  </Link>
+                ) : activeRole === 'admin' ? (
+                  <Link
+                    href="/input?tab=hpp"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-sky-50 px-3 text-xs font-bold text-sky-800 hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300"
+                  >
+                    <Calculator className="h-3.5 w-3.5" />
+                    Menu &amp; HPP
+                  </Link>
+                ) : roleCaps.canViewPlatformAdmin ? (
+                  <Link
+                    href="/admin"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-50 px-3 text-xs font-bold text-[#0B6B4F] hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  >
+                    <Shield className="h-3.5 w-3.5" />
+                    Panel Admin
+                  </Link>
+                ) : (
+                  <Link
+                    href="/profil?tab=paket"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-50 px-3 text-xs font-bold text-[#0B6B4F] hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  >
+                    <Crown className="h-3.5 w-3.5" />
+                    Paket Usaha
+                  </Link>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleDarkMode}
+                aria-label={darkMode ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+                className="hidden h-10 w-10 items-center justify-center rounded-full hover:bg-muted sm:flex"
+              >
+                {darkMode ? <Sun className="h-4 w-4 text-foreground" /> : <Moon className="h-4 w-4 text-foreground" />}
+              </button>
+
               <button
                 type="button"
                 onClick={() => setNotifOpen(true)}
@@ -261,7 +359,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {(isOffline || queuedCount > 0) && (
+          {hasOfflineBanner && (
             <div className="border-t border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
               <span className="inline-flex items-center gap-1.5">
                 <WifiOff className="h-3.5 w-3.5" />
@@ -273,8 +371,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </header>
 
-        {/* Page Content — Responsive width for mobile, tablet & desktop */}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-3 pb-28 pt-4 sm:px-6 lg:pb-10">
+        {/* Page Content padded cleanly below the fixed header */}
+        <main
+          className={`mx-auto w-full max-w-6xl flex-1 px-3 pb-28 sm:px-6 lg:px-8 lg:pb-12 ${
+            hasOfflineBanner ? 'pt-[104px]' : 'pt-[72px]'
+          }`}
+        >
           {children}
         </main>
       </div>
@@ -297,7 +399,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md lg:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-4">
-          {navTabs.map((tab) => {
+          {mobileNavTabs.map((tab) => {
             const Icon = tab.icon;
             const active = pathname === tab.href;
             return (
