@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -342,10 +343,13 @@ export default function PublicLandingPage() {
           <div className="space-y-4 lg:col-span-6">
             <div className="relative overflow-hidden rounded-[24px] border border-border bg-card shadow-card">
               <div className="relative aspect-[16/10] w-full overflow-hidden">
-                <img
+                <Image
                   src="/images/msme/umkm-owner.jpg"
                   alt="Pelaku UMKM Indonesia menyiapkan produk lokal dengan dukungan data digital"
-                  className="h-full w-full object-cover"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
                 <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-white sm:bottom-4 sm:left-4 sm:right-4">
@@ -516,10 +520,12 @@ export default function PublicLandingPage() {
               <RevealOnScroll key={item.src} delayMs={idx * 90} variant="scale-up">
                 <Card className="group h-full overflow-hidden transition-shadow duration-300 hover:shadow-lg">
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-                    <img
+                    <Image
                       src={item.src}
                       alt={item.alt}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      fill
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     />
                     <div className="absolute left-3 top-3">
                       <Badge
